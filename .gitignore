@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+# Экспорты Codex могут содержать локальные пути, данные аккаунта и секреты.
+/ai-sessions/*
+!/ai-sessions/README.md
+!/ai-sessions/export.py
+/rollout-*.jsonl
