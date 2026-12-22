@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -22,8 +23,8 @@ func TestProbes(t *testing.T) {
 		{"GET", "/healthz", false, false, 200},
 		{"GET", "/readyz", true, true, 200},
 		{"GET", "/readyz", false, true, 503},
-		{"POST", "/readyz", true, false, 405},
-		{"GET", "/unknown", true, false, 404},
+		{"HEAD", "/healthz", false, false, 200},
+		{"HEAD", "/readyz", true, true, 200},
 	} {
 		checked := false
 		h := handler(func(ctx context.Context) error {
@@ -51,5 +52,42 @@ func TestProbes(t *testing.T) {
 				t.Error("некорректный ответ проверки")
 			}
 		}
+	}
+}
+
+func TestRoutingErrors(t *testing.T) {
+	h := handler(func(context.Context) error {
+		t.Fatal("routing errors must not query the database")
+		return nil
+	})
+	for _, tc := range []struct {
+		method, path string
+		status       int
+		code, allow  string
+	}{
+		{"GET", "/unknown", 404, "not_found", ""},
+		{"POST", "/unknown", 404, "not_found", ""},
+		{"GET", "/readyz/extra", 404, "not_found", ""},
+		{"POST", "/readyz", 405, "method_not_allowed", "GET, HEAD"},
+		{"DELETE", "/healthz", 405, "method_not_allowed", "GET, HEAD"},
+	} {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+			if w.Code != tc.status || w.Header().Get("Allow") != tc.allow {
+				t.Errorf("status = %d, Allow = %q", w.Code, w.Header().Get("Allow"))
+			}
+			if got := w.Header().Get("Content-Type"); got != "application/json" {
+				t.Errorf("Content-Type = %q", got)
+			}
+			if w.Header().Get("X-Request-Id") == "" || w.Header().Get("Cache-Control") != "no-store" {
+				t.Error("missing response metadata")
+			}
+			var got map[string]any
+			want := map[string]any{"error": map[string]any{"code": tc.code, "retryable": false}}
+			if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || !reflect.DeepEqual(got, want) {
+				t.Errorf("body = %q, want %v", w.Body.String(), want)
+			}
+		})
 	}
 }
