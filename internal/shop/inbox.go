@@ -85,7 +85,7 @@ func (s *Shop) process(ctx context.Context) (bool, error) {
 		if err = json.Unmarshal(facts, &event); err != nil {
 			return err
 		}
-		result, err = apply(ctx, tx, event.Payment.TopupID, event.Payment, confirmation{inboxID: id, eventID: event.EventID})
+		result, _, err = apply(ctx, tx, event.Payment.TopupID, event.Payment, confirmation{inboxID: id, eventID: event.EventID})
 		if err != nil {
 			return err
 		}

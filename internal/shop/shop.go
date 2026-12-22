@@ -23,28 +23,40 @@ func New(db *sql.DB, gateway Gateway) *Shop {
 
 const requestTimeout = time.Second
 
-func transaction(ctx context.Context, db *sql.DB, fn func(*sql.Tx) error) error {
+type txStarter interface {
+	BeginTx(context.Context, *sql.TxOptions) (*sql.Tx, error)
+}
+
+func transaction(ctx context.Context, db txStarter, fn func(*sql.Tx) error) error {
 	for attempt := 1; ; attempt++ {
-		tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
-		if err != nil {
-			return err
-		}
-		if err = fn(tx); err == nil {
-			err = tx.Commit()
-		} else {
-			tx.Rollback()
-		}
-		var pg *pgconn.PgError
-		if attempt >= 3 || !errors.As(err, &pg) {
-			return err
-		}
-		// При гонке разных кошельков за один payment_id следующий снимок
-		// увидит победителя. Проверка привязки запишет расхождение.
-		bindingRace := pg.Code == "23505" && pg.ConstraintName == "topups_provider_payment_id_key"
-		if !bindingRace && pg.Code != "40P01" && pg.Code != "40001" {
+		_, err := transactOnce(ctx, db, fn)
+		if attempt >= 3 || !retryTransaction(err) {
 			return err
 		}
 	}
+}
+
+func transactOnce(ctx context.Context, db txStarter, fn func(*sql.Tx) error) (committing bool, err error) {
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if err := fn(tx); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
+}
+
+func retryTransaction(err error) bool {
+	var pg *pgconn.PgError
+	if !errors.As(err, &pg) {
+		return false
+	}
+	// При гонке разных кошельков за один payment_id следующий снимок
+	// увидит победителя. Проверка привязки запишет расхождение.
+	bindingRace := pg.Code == "23505" && pg.ConstraintName == "topups_provider_payment_id_key"
+	return bindingRace || pg.Code == "40P01" || pg.Code == "40001"
 }
 
 func changeOne(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
