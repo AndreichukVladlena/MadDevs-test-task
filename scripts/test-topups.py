@@ -39,7 +39,8 @@ class Stand:
         self.env = {k: v for k, v in os.environ.items()
                     if not k.startswith(("COMPOSE_", "MOCK_", "SHOP_", "POSTGRES_", "MAKE"))}
         self.env.update(COMPOSE_PROJECT_NAME="topups_" + secrets.token_hex(8),
-                        SHOP_PORT="0", MOCK_PORT="0", MOCK_TEST_MODE="true")
+                        SHOP_PORT="0", MOCK_PORT="0", MOCK_TEST_MODE="true",
+                        SHOP_RECONCILE_AUTO="false")
         self.run("make", "env")
         settings = dict(line.split("=", 1) for line in (path / ".env").read_text().splitlines())
         self.buyer = settings["SHOP_BUYER_TOKEN"]

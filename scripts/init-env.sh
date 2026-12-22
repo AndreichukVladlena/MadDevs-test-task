@@ -15,7 +15,7 @@ if [ -L .env ] || { [ -e .env ] && [ ! -f .env ]; }; then
 fi
 
 tmp=$(mktemp .env.XXXXXXXX)
-secret_names="MOCK_SERVICE_TOKEN MOCK_TEST_TOKEN MOCK_WEBHOOK_SECRET SHOP_BUYER_TOKEN"
+secret_names="MOCK_SERVICE_TOKEN MOCK_TEST_TOKEN MOCK_WEBHOOK_SECRET SHOP_BUYER_TOKEN SHOP_OPS_TOKEN"
 if [ ! -f .env ]; then
     # Пароли на существующем томе сохраняем, даже если их нет в файле.
     secret_names="POSTGRES_PASSWORD SHOP_DB_PASSWORD MOCK_DB_PASSWORD $secret_names"
