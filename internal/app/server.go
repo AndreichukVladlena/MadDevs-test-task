@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
+const httpWriteTimeout = 5 * time.Second
+
 func Run(ctx context.Context, args []string) error {
 	cfg, err := loadConfig(args)
 	if err != nil {
@@ -30,7 +32,7 @@ func Run(ctx context.Context, args []string) error {
 		Handler:           handler(tableCheck(db, cfg.probe)),
 		ReadHeaderTimeout: 2 * time.Second,
 		ReadTimeout:       5 * time.Second,
-		WriteTimeout:      5 * time.Second,
+		WriteTimeout:      httpWriteTimeout,
 		IdleTimeout:       30 * time.Second,
 	}
 	log.Printf("%s, HTTP %s", args[0], server.Addr)
@@ -62,7 +64,14 @@ func tableCheck(db *sql.DB, query string) func(context.Context) error {
 }
 
 func handler(check func(context.Context) error) http.Handler {
+	return handlerWithRoutes(check, nil)
+}
+
+func handlerWithRoutes(check func(context.Context) error, register func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
+	if register != nil {
+		register(mux)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		fmt.Fprintln(w, `{"error":{"code":"not_found","retryable":false}}`)
