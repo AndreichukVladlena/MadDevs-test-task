@@ -71,10 +71,15 @@ func (o *Operator) Deliver(ctx context.Context, id string, newEventID, retry boo
 		if !result.temporary || i == attemptLimit(retry) {
 			return result.DeliveryResult, nil
 		}
+		// Ручная команда не сокращает Retry-After ради срока HTTP-ответа.
+		delay := max(backoff(i), result.after)
+		if deadline, ok := ctx.Deadline(); ok && delay >= time.Until(deadline) {
+			return result.DeliveryResult, nil
+		}
 		select {
 		case <-ctx.Done():
 			return result.DeliveryResult, nil
-		case <-time.After(max(backoff(i), result.after)):
+		case <-time.After(delay):
 		}
 	}
 }

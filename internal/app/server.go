@@ -7,10 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
+
+	"maddevs.test/payments/internal/operator"
 )
 
 const httpWriteTimeout = 5 * time.Second
@@ -27,15 +31,43 @@ func Run(ctx context.Context, args []string) error {
 	db.SetConnMaxIdleTime(5 * time.Minute)
 	db.SetConnMaxLifetime(30 * time.Minute)
 
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	check := tableCheck(db, cfg.probe)
+	var routes http.Handler
+	var worker sync.WaitGroup
+	var workerErr error
+	if args[0] == "mock" {
+		mc, err := loadMockConfig()
+		if err != nil {
+			return err
+		}
+		op := operator.New(db, mc.webhookURL, mc.webhookSecret)
+		routes = mockHandler(check, op, mc)
+		worker.Go(func() {
+			defer cancel()
+			workerErr = op.Run(ctx)
+		})
+	} else {
+		routes = handler(check)
+	}
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           handler(tableCheck(db, cfg.probe)),
+		Handler:           routes,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 2 * time.Second,
 		ReadTimeout:       5 * time.Second,
 		WriteTimeout:      httpWriteTimeout,
 		IdleTimeout:       30 * time.Second,
 	}
 	log.Printf("%s, HTTP %s", args[0], server.Addr)
+	err = serve(ctx, server)
+	cancel()
+	worker.Wait()
+	return errors.Join(err, workerErr)
+}
+
+func serve(ctx context.Context, server *http.Server) error {
 	done := make(chan error, 1)
 	go func() { done <- server.ListenAndServe() }()
 	select {

@@ -1,6 +1,7 @@
 package mockapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -166,8 +167,8 @@ func (a *api) setStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 // Запас на три попытки по 1 с и два ожидания Retry-After по 6 с.
-// При интеграции с 5Б срок записи должен покрывать согласованный бюджет Deliver.
-const deliveryRetryWriteTimeout = 16 * time.Second
+// Оставляем ещё секунду на запись результата.
+const deliveryRetryTimeout = 15 * time.Second
 
 func (a *api) deliver(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("event_id")
@@ -182,14 +183,18 @@ func (a *api) deliver(w http.ResponseWriter, r *http.Request) {
 	if !readCommand(w, r, &req, "new_event_id", "retry") {
 		return
 	}
+	ctx := r.Context()
 	if req.Retry {
-		err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(deliveryRetryWriteTimeout))
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, deliveryRetryTimeout)
+		defer cancel()
+		err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(deliveryRetryTimeout + time.Second))
 		if err != nil && !errors.Is(err, http.ErrNotSupported) {
 			writeServiceError(w, err)
 			return
 		}
 	}
-	result, err := a.service.Deliver(r.Context(), id, req.NewEventID, req.Retry)
+	result, err := a.service.Deliver(ctx, id, req.NewEventID, req.Retry)
 	if err != nil {
 		writeServiceError(w, err)
 		return

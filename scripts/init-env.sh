@@ -23,7 +23,7 @@ else
 fi
 
 has_setting() {
-    [ -f .env ] &&         grep -Eq "^[[:space:]]*(export[[:space:]]+)?$1([[:space:]]*[:=]|[[:space:]]*$)" .env
+    [ -f .env ] && grep -Eq "^[[:space:]]*(export[[:space:]]+)?$1([[:space:]]*[:=]|[[:space:]]*$)" .env
 }
 for name in $secret_names; do
     if ! has_setting "$name"; then

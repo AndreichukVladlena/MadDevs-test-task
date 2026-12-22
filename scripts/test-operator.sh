@@ -8,6 +8,7 @@ project="operator_$(openssl rand -hex 8)"
 tmp=$(mktemp -d)
 export SHOP_PORT=0 MOCK_PORT=0
 unset MOCK_DB_PASSWORD SHOP_DB_PASSWORD POSTGRES_PASSWORD
+unset MOCK_SERVICE_TOKEN MOCK_TEST_TOKEN MOCK_WEBHOOK_SECRET MOCK_TEST_MODE MOCK_WEBHOOK_URL
 
 compose() {
     docker compose -p "$project" -f compose.yaml --env-file "$tmp/.env" "$@"
@@ -34,4 +35,4 @@ PGPASSWORD=$(sed -n 's/^MOCK_DB_PASSWORD=//p' "$tmp/.env")
 export PGPASSWORD
 docker run --rm --network "${project}_default" \
     -e PGHOST=db -e PGPORT=5432 -e PGDATABASE=payments -e PGUSER=mock_app -e PGPASSWORD \
-    -e OPERATOR_TEST_DB=1 "$project" go test -count=1 -v ./internal/operator
+    -e OPERATOR_TEST_DB=1 "$project" go test -p 1 -count=1 -v ./internal/app ./internal/operator
