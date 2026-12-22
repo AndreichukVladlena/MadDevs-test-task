@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 )
 
 const opsPath = "/ops/reconciliations"
@@ -37,7 +38,9 @@ func RegisterOps(mux *http.ServeMux, db *sql.DB, trigger OpsTrigger, token strin
 				writeError(w, 400, "invalid_request")
 				return
 			}
-			handle(w, r)
+			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+			defer cancel()
+			handle(w, r.WithContext(ctx))
 		}
 	}
 	mux.HandleFunc(opsPath, dispatch(func(w http.ResponseWriter, r *http.Request) {

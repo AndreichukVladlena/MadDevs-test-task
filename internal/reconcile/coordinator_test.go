@@ -174,3 +174,61 @@ func TestShutdownCancelsCallAndClosesSession(t *testing.T) {
 		}
 	})
 }
+
+// A final report is already visible while the session is releasing its lock.
+type closingSession struct {
+	*fakeSession
+	closing chan struct{}
+}
+
+func (s closingSession) Close() error {
+	close(s.closing)
+	time.Sleep(time.Millisecond)
+	return s.fakeSession.Close()
+}
+
+func TestTriggerAfterFinalReportStartsNewRun(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		first := closingSession{newSession(t, 0), make(chan struct{})}
+		second := newSession(t, 0)
+		var calls int
+		store := fakeStore{begin: func(context.Context, string) (string, shop.RunSession, error) {
+			calls++
+			if calls == 1 {
+				return "first", first, nil
+			}
+			return "second", second, nil
+		}}
+		c := reconcile.New(store, fakeGateway{}, reconcile.Config{DisableAutomatic: true})
+		defer launch(t, c)()
+		trigger(t, c, t.Context(), "first", false)
+		<-first.closing
+		trigger(t, c, t.Context(), "second", false)
+		<-second.closed
+	})
+}
+
+type slowSession struct{ *fakeSession }
+
+func (s slowSession) Record(ctx context.Context, id string, result shop.RunResult) error {
+	time.Sleep(20 * time.Millisecond)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.fakeSession.Record(ctx, id, result)
+}
+
+func TestBudgetDuringFirstCommitLeavesOtherPositionsTodo(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := slowSession{newSession(t, 2)}
+		store := fakeStore{begin: func(context.Context, string) (string, shop.RunSession, error) { return "run", s, nil }}
+		gateway := fakeGateway{lookup: func(_ context.Context, ids []string) (operator.LookupResult, error) { return payments(ids), nil }}
+		c := reconcile.New(store, gateway, reconcile.Config{DisableAutomatic: true, CycleTimeout: 10 * time.Millisecond})
+		defer launch(t, c)()
+		trigger(t, c, t.Context(), "run", false)
+		<-s.closed
+		if s.finishCalls != 1 || s.reason != "cycle_timeout" || len(s.records) != 1 || s.records["1"].Payment == nil {
+			t.Fatalf("finish=%d reason=%q committed=%v", s.finishCalls, s.reason, s.records)
+		}
+	})
+}

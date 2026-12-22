@@ -121,17 +121,24 @@ func (c *Coordinator) Run(ctx context.Context) error {
 	}
 }
 
+// WaitReady gates readiness and manual registration on startup recovery.
+func (c *Coordinator) WaitReady(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-c.done:
+		return context.Canceled
+	case <-c.ready:
+		return c.ctx.Err()
+	}
+}
+
 // Trigger waits for recovery and registers (or joins) a manual cycle. Its
 // context bounds only registration. The accepted cycle belongs to Run.
 func (c *Coordinator) Trigger(ctx context.Context) (runID string, joined bool, err error) {
-	select {
-	case <-ctx.Done():
-		return "", false, ctx.Err()
-	case <-c.done:
-		return "", false, context.Canceled
-	case <-c.ready:
+	if err := c.WaitReady(ctx); err != nil {
+		return "", false, err
 	}
-
 	select {
 	case <-ctx.Done():
 		return "", false, ctx.Err()
@@ -182,19 +189,6 @@ func (c *Coordinator) begin(ctx context.Context, trigger string) (string, bool, 
 		return id, err == nil, err
 	}
 	c.activeID = id
-	c.cycles.Go(func() {
-		defer func() {
-			c.gate <- struct{}{}
-			c.activeID = ""
-			c.idleSince = time.Now()
-			<-c.gate
-		}()
-		defer func() {
-			if err := session.Close(); err != nil {
-				slog.Error("reconcile close failed", "run_id", id, "error", err)
-			}
-		}()
-		c.runCycle(id, session)
-	})
+	c.cycles.Go(func() { c.runCycle(id, session) })
 	return id, false, nil
 }

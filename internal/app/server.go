@@ -16,6 +16,7 @@ import (
 
 	"maddevs.test/payments/internal/mockclient"
 	"maddevs.test/payments/internal/operator"
+	"maddevs.test/payments/internal/reconcile"
 	"maddevs.test/payments/internal/shop"
 	"maddevs.test/payments/internal/shopapi"
 )
@@ -38,7 +39,7 @@ func Run(ctx context.Context, args []string) error {
 	defer cancel()
 	check := tableCheck(db, cfg.probe)
 	var routes http.Handler
-	var runWorker func(context.Context) error
+	var workers []func(context.Context) error
 	if args[0] == "mock" {
 		mc, err := loadMockConfig()
 		if err != nil {
@@ -46,24 +47,43 @@ func Run(ctx context.Context, args []string) error {
 		}
 		op := operator.New(db, mc.webhookURL, mc.webhookSecret)
 		routes = mockHandler(check, op, mc)
-		runWorker = op.Run
+		workers = append(workers, op.Run)
 	} else {
 		sc, err := loadShopConfig()
 		if err != nil {
 			return err
 		}
-		svc := shop.New(db, mockclient.New(sc.serviceToken))
+		ops, err := loadOpsConfig()
+		if err != nil {
+			return err
+		}
+		gateway := mockclient.New(sc.serviceToken)
+		svc := shop.New(db, gateway)
+		coordinator := reconcile.New(svc, gateway, reconcile.Config{
+			DisableAutomatic: !ops.automatic, Interval: ops.interval,
+			BatchSize: ops.batchSize, Parallelism: ops.parallelism, CycleTimeout: ops.cycleTimeout,
+		})
+		dbCheck := check
+		check = func(ctx context.Context) error {
+			if err := coordinator.WaitReady(ctx); err != nil {
+				return err
+			}
+			return dbCheck(ctx)
+		}
 		routes = handlerWithRoutes(check, func(mux *http.ServeMux) {
 			shopapi.Register(mux, db, svc, sc.api)
+			shopapi.RegisterOps(mux, db, coordinator, ops.token)
 		})
-		runWorker = svc.Run
+		workers = append(workers, svc.Run, coordinator.Run)
 	}
 	var worker sync.WaitGroup
-	var workerErr error
-	worker.Go(func() {
-		defer cancel()
-		workerErr = runWorker(ctx)
-	})
+	workerErrors := make([]error, len(workers))
+	for i, run := range workers {
+		worker.Go(func() {
+			defer cancel()
+			workerErrors[i] = run(ctx)
+		})
+	}
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           routes,
@@ -77,7 +97,7 @@ func Run(ctx context.Context, args []string) error {
 	err = serve(ctx, server)
 	cancel()
 	worker.Wait()
-	return errors.Join(err, workerErr)
+	return errors.Join(err, errors.Join(workerErrors...))
 }
 
 func serve(ctx context.Context, server *http.Server) error {

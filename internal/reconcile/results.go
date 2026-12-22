@@ -30,6 +30,8 @@ func (r *cycle) accept(ctx context.Context, result attemptResult) error {
 	if ctx.Err() != nil {
 		return nil
 	}
+	write, cancel := storageContext(ctx)
+	defer cancel()
 
 	if result.createID != "" {
 		record := shop.RunResult{Payment: &result.payment}
@@ -38,12 +40,12 @@ func (r *cycle) accept(ctx context.Context, result attemptResult) error {
 		} else if result.payment.TopupID != result.createID {
 			record = shop.RunResult{Problem: "payment_mismatch"}
 		}
-		if err := r.session.Record(ctx, result.createID, record); err != nil {
+		if err := r.session.Record(write, result.createID, record); err != nil {
 			return err
 		}
 	} else {
 		if result.err == nil {
-			if err := r.applyLookup(ctx, b, result.lookup); err != nil {
+			if err := r.applyLookup(ctx, write, b, result.lookup); err != nil {
 				return err
 			}
 			result.incomplete = len(b.ids) != 0
@@ -59,7 +61,10 @@ func (r *cycle) accept(ctx context.Context, result attemptResult) error {
 					problem = "lookup_incomplete"
 				}
 				for _, id := range b.ids {
-					if err := r.session.Record(ctx, id, shop.RunResult{Problem: problem}); err != nil {
+					if ctx.Err() != nil {
+						return nil
+					}
+					if err := r.session.Record(write, id, shop.RunResult{Problem: problem}); err != nil {
 						return err
 					}
 				}
@@ -82,7 +87,7 @@ type lookupMatch struct {
 	payment *operator.Payment
 }
 
-func (r *cycle) applyLookup(ctx context.Context, b *batch, found operator.LookupResult) error {
+func (r *cycle) applyLookup(budget, ctx context.Context, b *batch, found operator.LookupResult) error {
 	matches := make(map[string]lookupMatch, len(b.ids))
 	for _, id := range b.ids {
 		matches[id] = lookupMatch{}
@@ -90,6 +95,9 @@ func (r *cycle) applyLookup(ctx context.Context, b *batch, found operator.Lookup
 	type link struct{ ref, paymentID string }
 	unexpected := make(map[link]bool)
 	recordUnexpected := func(ref, paymentID string) error {
+		if budget.Err() != nil {
+			return nil
+		}
 		pair := link{ref, paymentID}
 		if unexpected[pair] {
 			return nil
@@ -133,6 +141,9 @@ func (r *cycle) applyLookup(ctx context.Context, b *batch, found operator.Lookup
 
 	remaining := b.ids[:0]
 	for _, id := range b.ids {
+		if budget.Err() != nil {
+			return nil
+		}
 		match := matches[id]
 		switch {
 		case match.count == 0:

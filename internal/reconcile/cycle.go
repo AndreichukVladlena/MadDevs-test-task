@@ -58,6 +58,17 @@ func (c *Coordinator) runCycle(id string, session shop.RunSession) {
 		}
 		r.logAttempt(result, time.Time{})
 	}
+	// Serialize publishing the final report and releasing its advisory lock
+	// with new registrations. A finished run can no longer be joined.
+	c.gate <- struct{}{}
+	defer func() {
+		if err := session.Close(); err != nil {
+			slog.Error("reconcile close failed", "run_id", id, "error", err)
+		}
+		c.activeID = ""
+		c.idleSince = time.Now()
+		<-c.gate
+	}()
 	if err != nil {
 		// In particular, a lost session cannot be replaced to write Finish.
 		slog.Error("reconcile run interrupted", "run_id", id, "error", err, "max_in_flight", r.active.peak.Load())
@@ -73,7 +84,9 @@ func (c *Coordinator) runCycle(id string, session shop.RunSession) {
 // execute owns every session operation. Only the gateway calls run in
 // goroutines. The result channel has room for all calls even during cleanup.
 func (r *cycle) execute(ctx context.Context) error {
-	until, err := r.session.RetryUntil(ctx)
+	read, cancel := storageContext(ctx)
+	until, err := r.session.RetryUntil(read)
+	cancel()
 	if err != nil {
 		return err
 	}
@@ -163,6 +176,8 @@ func (r *cycle) readyBatch(now time.Time) (*batch, time.Time) {
 }
 
 func (r *cycle) loadBatch(ctx context.Context) error {
+	ctx, cancel := storageContext(ctx)
+	defer cancel()
 	items, err := r.session.Next(ctx, r.cursor, r.config.BatchSize)
 	if err != nil {
 		return err
@@ -178,6 +193,12 @@ func (r *cycle) loadBatch(ctx context.Context) error {
 	}
 	r.batches = append(r.batches, b)
 	return nil
+}
+
+// Expiring the HTTP budget must not cancel an in-progress transaction
+// and lose the connection that owns the session lock.
+func storageContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), storageTimeout)
 }
 
 func retryDelay(attempt int) time.Duration {
