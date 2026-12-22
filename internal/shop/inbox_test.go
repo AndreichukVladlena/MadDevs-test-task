@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"maddevs.test/payments/internal/mockclient"
 	"maddevs.test/payments/internal/operator"
 )
 
@@ -258,4 +259,42 @@ func TestRetryDelays(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestDiagnosticHTTPPolicy(t *testing.T) {
+	f := setup(t)
+	p := f.create("limited", 10000, 201)
+	bad := p
+	bad.Currency = "EUR"
+	f.deliver(bad, "succeeded", "conflict")
+	calls := 0
+	seconds := int64(60)
+	f.mock.lookup = func(context.Context, []string) (operator.LookupResult, error) {
+		calls++
+		return operator.LookupResult{}, &mockclient.HTTPError{StatusCode: 429, RetryAfterSeconds: &seconds}
+	}
+	if ok, err := f.diagnose(f.ctx); !ok || err != nil || calls != 1 {
+		t.Fatalf("429: work=%v err=%v calls=%d", ok, err, calls)
+	}
+	f.check("SELECT next_try_at>now()+interval '55 seconds' FROM shop.issues WHERE topup_id=$1", p.TopupID)
+	f.Shop = New(f.db, f.mock)
+	f.deliver(bad, "succeeded", "conflict")
+	if ok, err := f.diagnose(f.ctx); ok || err != nil || calls != 1 {
+		t.Fatal("диагностика обошла Retry-After после рестарта", ok, err, calls)
+	}
+	f.exec("UPDATE shop.issues SET next_try_at=now(), retry_after_at=NULL WHERE topup_id=$1", p.TopupID)
+	f.mock.lookup = func(context.Context, []string) (operator.LookupResult, error) {
+		calls++
+		return operator.LookupResult{}, &mockclient.HTTPError{StatusCode: 403}
+	}
+	for i := 0; i < 2; i++ {
+		if ok, err := f.diagnose(f.ctx); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+	}
+	if calls != 3 {
+		t.Fatal("повтор постоянной ошибки", calls)
+	}
+	f.check("SELECT count(*)=2 FROM shop.issues WHERE topup_id=$1 AND resolved_at IS NULL AND next_try_at IS NULL", p.TopupID)
+	f.money(0, 0)
 }

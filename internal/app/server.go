@@ -14,7 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5/stdlib"
 
+	"maddevs.test/payments/internal/mockclient"
 	"maddevs.test/payments/internal/operator"
+	"maddevs.test/payments/internal/shop"
+	"maddevs.test/payments/internal/shopapi"
 )
 
 const httpWriteTimeout = 5 * time.Second
@@ -35,8 +38,7 @@ func Run(ctx context.Context, args []string) error {
 	defer cancel()
 	check := tableCheck(db, cfg.probe)
 	var routes http.Handler
-	var worker sync.WaitGroup
-	var workerErr error
+	var runWorker func(context.Context) error
 	if args[0] == "mock" {
 		mc, err := loadMockConfig()
 		if err != nil {
@@ -44,13 +46,24 @@ func Run(ctx context.Context, args []string) error {
 		}
 		op := operator.New(db, mc.webhookURL, mc.webhookSecret)
 		routes = mockHandler(check, op, mc)
-		worker.Go(func() {
-			defer cancel()
-			workerErr = op.Run(ctx)
-		})
+		runWorker = op.Run
 	} else {
-		routes = handler(check)
+		sc, err := loadShopConfig()
+		if err != nil {
+			return err
+		}
+		svc := shop.New(db, mockclient.New(sc.serviceToken))
+		routes = handlerWithRoutes(check, func(mux *http.ServeMux) {
+			shopapi.Register(mux, db, svc, sc.api)
+		})
+		runWorker = svc.Run
 	}
+	var worker sync.WaitGroup
+	var workerErr error
+	worker.Go(func() {
+		defer cancel()
+		workerErr = runWorker(ctx)
+	})
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           routes,

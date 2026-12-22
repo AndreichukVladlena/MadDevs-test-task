@@ -56,6 +56,8 @@ BEGIN
     INSERT INTO issues (id, provider, claimed_ref, event_id, reason, created_at, next_try_at)
     SELECT gen_random_uuid(), provider, gen_random_uuid(), event_id, 'event_conflict', now(), now()
     FROM inbox;
+    UPDATE issues SET tries=1, retry_after_at=now();
+    PERFORM pg_temp.expect_error('23514', 'UPDATE issues SET tries = -1');
 
     INSERT INTO runs (id, trigger_kind, started_at, status) VALUES (gen_random_uuid(), 'manual', now(), 'running');
     PERFORM pg_temp.expect_error('23505', $q$INSERT INTO runs (id, trigger_kind, started_at, status)

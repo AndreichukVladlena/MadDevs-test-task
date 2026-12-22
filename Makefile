@@ -12,6 +12,10 @@ env:
 
 config: env
 	docker compose config --quiet
+	@docker compose config --environment | awk -F= '\
+	    $$1=="SHOP_BUYER_TOKEN" {buyer=tolower($$2)} \
+	    $$1=="MOCK_TEST_TOKEN" {controller=tolower($$2)} \
+	    END {if (!buyer || buyer==controller) {print "Проверьте разные токены покупателя и контроллера"; exit 1}}'
 
 down:
 	docker compose down

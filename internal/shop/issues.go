@@ -19,6 +19,7 @@ func report(ctx context.Context, tx *sql.Tx, id string, p operator.Payment, even
 
 type issue struct {
 	id, topupID, ref, reason string
+	tries                    int
 }
 
 // Один диагност на стенд. Не держим транзакцию и соединение на время
@@ -26,9 +27,10 @@ type issue struct {
 func (s *Shop) diagnose(ctx context.Context) (bool, error) {
 	var i issue
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id::text,coalesce(topup_id::text,''),coalesce(topup_id,claimed_ref)::text,reason
+		SELECT id::text,coalesce(topup_id::text,''),coalesce(topup_id,claimed_ref)::text,reason,tries
 		FROM shop.issues WHERE resolved_at IS NULL AND next_try_at<=now()
-		ORDER BY next_try_at,id LIMIT 1`).Scan(&i.id, &i.topupID, &i.ref, &i.reason)
+		AND NOT EXISTS (SELECT FROM shop.issues WHERE retry_after_at>now())
+		ORDER BY next_try_at,id LIMIT 1`).Scan(&i.id, &i.topupID, &i.ref, &i.reason, &i.tries)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -36,7 +38,7 @@ func (s *Shop) diagnose(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
-	for attempt := 1; ; attempt++ {
+	for attempt := i.tries + 1; ; attempt++ {
 		found, err := s.lookup(ctx, i.ref)
 		if ctx.Err() != nil {
 			return false, ctx.Err()
@@ -53,15 +55,25 @@ func (s *Shop) diagnose(ctx context.Context) (bool, error) {
 			return true, s.finishCheck(ctx, i, operator.Payment{})
 		}
 		delay := retryDelay(attempt)
+		var pause *int64
 		var limited interface{ RetryAfter() time.Duration }
-		if errors.As(err, &limited) {
-			delay = max(delay, limited.RetryAfter())
+		if errors.As(err, &limited) && limited.RetryAfter() > 0 {
+			after := limited.RetryAfter()
+			micros := after.Microseconds()
+			pause = &micros
+			delay = max(delay, after)
 		}
 		log.Printf("shop issue_id=%s reason=%s lookup_failed attempt=%d retry_in=%s", i.id, i.reason, attempt, delay)
-		if attempt == 3 || delay >= time.Second {
-			_, err = s.db.ExecContext(ctx, `
-				UPDATE shop.issues SET next_try_at=clock_timestamp()+$2*interval '1 microsecond'
-				WHERE id=$1 AND resolved_at IS NULL`, i.id, delay.Microseconds())
+		// Срок оператора общий для диагностики, локальная пауза относится к одной задаче.
+		r, err := s.db.ExecContext(ctx, `
+			UPDATE shop.issues SET tries=$2,
+				next_try_at=clock_timestamp()+$3*interval '1 microsecond',
+				retry_after_at=clock_timestamp()+$4*interval '1 microsecond'
+			WHERE id=$1 AND resolved_at IS NULL`, i.id, attempt, delay.Microseconds(), pause)
+		if err != nil {
+			return false, err
+		}
+		if n, err := r.RowsAffected(); err != nil || n == 0 || attempt%3 == 0 || pause != nil {
 			return true, err
 		}
 		select {

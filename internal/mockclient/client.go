@@ -36,6 +36,19 @@ func (e *HTTPError) Error() string {
 	return fmt.Sprintf("mock: HTTP %d", e.StatusCode)
 }
 
+func (e *HTTPError) Retryable() bool {
+	return e.StatusCode == http.StatusTooManyRequests || e.StatusCode >= 500 && e.StatusCode < 600
+}
+
+func (e *HTTPError) RetryAfter() time.Duration {
+	if e.RetryAfterSeconds == nil || *e.RetryAfterSeconds <= 0 {
+		return 0
+	}
+	// Не допустить переполнения при переводе секунд в наносекунды.
+	const maxSeconds = int64((1<<63 - 1) / time.Second)
+	return time.Duration(min(*e.RetryAfterSeconds, maxSeconds)) * time.Second
+}
+
 // New creates a gateway restricted to the mock service on the Compose network.
 func New(serviceToken string) *Client {
 	return newClient(mockURL, serviceToken)

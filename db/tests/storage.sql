@@ -4,7 +4,7 @@ SET LOCAL lock_timeout = '3s';
 
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM public.schema_migrations) <> 4
+    IF (SELECT count(*) FROM public.schema_migrations) <> 5
        OR (SELECT count(*) FROM shop.wallets) <> 1
        OR NOT EXISTS (SELECT FROM shop.wallets
                       WHERE owner_id = '11111111-1111-4111-8111-111111111111' AND balance = 0)

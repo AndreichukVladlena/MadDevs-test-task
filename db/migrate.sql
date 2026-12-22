@@ -10,14 +10,14 @@ CREATE TABLE IF NOT EXISTS public.schema_migrations (
 
 DO $$
 BEGIN
-    IF (SELECT count(*) <> coalesce(max(version), 0) OR max(version) > 4
+    IF (SELECT count(*) <> coalesce(max(version), 0) OR max(version) > 5
         FROM public.schema_migrations) THEN
         RAISE EXCEPTION 'Неизвестная или неполная история миграций';
     END IF;
 END $$;
 
 SELECT count(*) < 1 AS roles, count(*) < 2 AS shop,
-       count(*) < 3 AS mock, count(*) < 4 AS demo
+       count(*) < 3 AS mock, count(*) < 4 AS demo, count(*) < 5 AS diagnostics
 FROM public.schema_migrations \gset
 
 \if :roles
@@ -35,4 +35,8 @@ FROM public.schema_migrations \gset
 \if :demo
     \ir migrations/004_demo.sql
     INSERT INTO public.schema_migrations(version) VALUES (4);
+\endif
+\if :diagnostics
+    \ir migrations/005_diagnostics.sql
+    INSERT INTO public.schema_migrations(version) VALUES (5);
 \endif
