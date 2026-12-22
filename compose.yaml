@@ -1,0 +1,82 @@
+x-postgres: &postgres postgres:17.12-alpine3.25@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+
+x-connection: &connection
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: payments
+
+x-app: &app
+  build: .
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+    interval: 5s
+    timeout: 4s
+    retries: 5
+    start_period: 5s
+
+services:
+  db:
+    image: *postgres
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Не задан POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "payments"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  migrate:
+    image: *postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /db
+    volumes:
+      - type: bind
+        source: ./db
+        target: /db
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["sh", "/db/migrate.sh"]
+    environment:
+      <<: *connection
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Не задан POSTGRES_PASSWORD}
+      SHOP_DB_PASSWORD: ${SHOP_DB_PASSWORD:?Не задан SHOP_DB_PASSWORD}
+      MOCK_DB_PASSWORD: ${MOCK_DB_PASSWORD:?Не задан MOCK_DB_PASSWORD}
+
+  shop:
+    <<: *app
+    command: ["shop"]
+    environment:
+      <<: *connection
+      PGUSER: shop_app
+      PGPASSWORD: ${SHOP_DB_PASSWORD:?Не задан SHOP_DB_PASSWORD}
+    ports:
+      - host_ip: 127.0.0.1
+        published: "${SHOP_PORT:-8080}"
+        target: 8080
+
+  mock:
+    <<: *app
+    command: ["mock"]
+    environment:
+      <<: *connection
+      PGUSER: mock_app
+      PGPASSWORD: ${MOCK_DB_PASSWORD:?Не задан MOCK_DB_PASSWORD}
+    ports:
+      - host_ip: 127.0.0.1
+        published: "${MOCK_PORT:-8081}"
+        target: 8080
+
+volumes:
+  pgdata:
