@@ -27,6 +27,30 @@ BEGIN
     END IF;
 END $$;
 
+-- Одна повторная вставка может нарушать сразу несколько ключей.
+-- Проверяем каждый UNIQUE отдельно, независимо от имени ограничения.
+DO $$
+DECLARE
+    required text[];
+BEGIN
+    FOR required IN VALUES (ARRAY['topup_id']), (ARRAY['provider', 'payment_id']),
+                           (ARRAY['order_id']), (ARRAY['attempt_id']), (ARRAY['inbox_id'])
+    LOOP
+        IF NOT EXISTS (
+            SELECT FROM pg_constraint c
+            WHERE c.conrelid = 'shop.ledger'::regclass AND c.contype = 'u'
+              AND ARRAY(
+                  SELECT a.attname::text
+                  FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, pos)
+                  JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
+                  ORDER BY k.pos
+              ) = required
+        ) THEN
+            RAISE EXCEPTION 'Отсутствует UNIQUE на shop.ledger (%)', array_to_string(required, ', ');
+        END IF;
+    END LOOP;
+END $$;
+
 -- Только в этой транзакции. SECURITY INVOKER сохраняет полномочия проверяемой роли.
 CREATE FUNCTION pg_temp.expect_error(expected text, command text) RETURNS void
 LANGUAGE plpgsql AS $$
