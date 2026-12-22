@@ -62,7 +62,14 @@ func tableCheck(db *sql.DB, query string) func(context.Context) error {
 }
 
 func handler(check func(context.Context) error) http.Handler {
+	return handlerWithRoutes(check, nil)
+}
+
+func handlerWithRoutes(check func(context.Context) error, register func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
+	if register != nil {
+		register(mux)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		fmt.Fprintln(w, `{"error":{"code":"not_found","retryable":false}}`)

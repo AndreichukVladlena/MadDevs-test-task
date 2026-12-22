@@ -73,6 +73,11 @@ services:
       <<: *connection
       PGUSER: mock_app
       PGPASSWORD: ${MOCK_DB_PASSWORD:?Не задан MOCK_DB_PASSWORD}
+      MOCK_SERVICE_TOKEN: ${MOCK_SERVICE_TOKEN:?Не задан MOCK_SERVICE_TOKEN}
+      MOCK_TEST_TOKEN: ${MOCK_TEST_TOKEN:-}
+      MOCK_WEBHOOK_SECRET: ${MOCK_WEBHOOK_SECRET:?Не задан MOCK_WEBHOOK_SECRET}
+      MOCK_TEST_MODE: ${MOCK_TEST_MODE:-false}
+      MOCK_WEBHOOK_URL: ${MOCK_WEBHOOK_URL:-http://shop:8080/webhooks/mock}
     ports:
       - host_ip: 127.0.0.1
         published: "${MOCK_PORT:-8081}"
