@@ -13,8 +13,9 @@ import (
 func report(ctx context.Context, tx *sql.Tx, id string, p operator.Payment, eventID, reason string) error {
 	return changeOne(ctx, tx, `
 		INSERT INTO shop.issues(id,topup_id,provider,payment_id,claimed_ref,event_id,reason,created_at,next_try_at)
-		VALUES(gen_random_uuid(),nullif($1,'')::uuid,'mock',nullif($2,''),nullif($3,'')::uuid,
-		nullif($4,''),$5,clock_timestamp(),clock_timestamp())`, id, p.PaymentID, p.TopupID, eventID, reason)
+		VALUES(gen_random_uuid(),nullif($1,'')::uuid,'mock',nullif($2,''),CASE WHEN pg_input_is_valid($3,'uuid') THEN $3::uuid END,
+		nullif($4,''),$5,clock_timestamp(),
+		CASE WHEN $1<>'' OR pg_input_is_valid($3,'uuid') THEN clock_timestamp() END)`, id, p.PaymentID, p.TopupID, eventID, reason)
 }
 
 type issue struct {
