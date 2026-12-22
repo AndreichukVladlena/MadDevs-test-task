@@ -1,9 +1,11 @@
 package mockapi
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"time"
 
 	"maddevs.test/payments/internal/operator"
 )
@@ -163,6 +165,10 @@ func (a *api) setStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, result)
 }
 
+// Запас на три попытки по 1 с и два ожидания Retry-After по 6 с.
+// При интеграции с 5Б срок записи должен покрывать согласованный бюджет Deliver.
+const deliveryRetryWriteTimeout = 16 * time.Second
+
 func (a *api) deliver(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("event_id")
 	if !uuidV4.MatchString(id) {
@@ -175,6 +181,13 @@ func (a *api) deliver(w http.ResponseWriter, r *http.Request) {
 	}
 	if !readCommand(w, r, &req, "new_event_id", "retry") {
 		return
+	}
+	if req.Retry {
+		err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(deliveryRetryWriteTimeout))
+		if err != nil && !errors.Is(err, http.ErrNotSupported) {
+			writeServiceError(w, err)
+			return
+		}
 	}
 	result, err := a.service.Deliver(r.Context(), id, req.NewEventID, req.Retry)
 	if err != nil {

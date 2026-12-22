@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -19,7 +19,6 @@ type retryingDelivery struct {
 	operator.Service
 	endpoint string
 	client   *http.Client
-	result   chan int
 }
 
 // Deliver моделирует ожидание Retry-After в 5Б и отправляет оба запроса только в httptest.
@@ -59,18 +58,16 @@ func (s retryingDelivery) Deliver(ctx context.Context, id string, newEventID, re
 	if err != nil {
 		return operator.DeliveryResult{}, err
 	}
-	s.result <- status
 	return operator.DeliveryResult{EventID: id, HTTPStatus: &status}, nil
 }
 
-// При интеграции с 5Б проверяем вместе сроки записи HTTP и синхронной доставки.
-// Пока ожидание Retry-After переживает WriteTimeout, отправка завершается, а контроллер получает EOF.
-func TestMockDeliverRetryAfterExceedsHTTPWriteTimeout(t *testing.T) {
+// Воспроизводим длинный Retry-After через настоящий HTTP-сервер с общим WriteTimeout.
+func TestMockDeliverReturnsResultAfterRetryAfter(t *testing.T) {
+	const retryAfter = "6"
 	var attempts atomic.Int32
-	retryAfter := httpWriteTimeout/time.Second + 1
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		if attempts.Add(1) == 1 {
-			w.Header().Set("Retry-After", strconv.FormatInt(int64(retryAfter), 10))
+			w.Header().Set("Retry-After", retryAfter)
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
@@ -78,7 +75,7 @@ func TestMockDeliverRetryAfterExceedsHTTPWriteTimeout(t *testing.T) {
 	}))
 	defer receiver.Close()
 
-	service := retryingDelivery{endpoint: receiver.URL, client: receiver.Client(), result: make(chan int, 1)}
+	service := retryingDelivery{endpoint: receiver.URL, client: receiver.Client()}
 	service.client.Timeout = time.Second
 	handler := mockHandler(func(context.Context) error { return nil }, service, mockConfig{testToken: "test"})
 	server := httptest.NewUnstartedServer(handler)
@@ -87,7 +84,7 @@ func TestMockDeliverRetryAfterExceedsHTTPWriteTimeout(t *testing.T) {
 	defer server.Close()
 
 	client := server.Client()
-	client.Timeout = time.Duration(retryAfter)*time.Second + 5*time.Second
+	client.Timeout = 12 * time.Second
 	const eventID = "44444444-4444-4444-8444-444444444444"
 	body := strings.NewReader(`{"new_event_id":false,"retry":true}`)
 	req, err := http.NewRequest(http.MethodPost, server.URL+"/test/events/"+eventID+"/deliver", body)
@@ -99,20 +96,21 @@ func TestMockDeliverRetryAfterExceedsHTTPWriteTimeout(t *testing.T) {
 
 	start := time.Now()
 	resp, err := client.Do(req)
-	if err == nil {
-		resp.Body.Close()
-		t.Fatalf("контроллер получил HTTP %d, ожидался EOF", resp.StatusCode)
+	if err != nil {
+		t.Fatalf("контроллер не получил ответ: %v", err)
 	}
-	if !errors.Is(err, io.EOF) {
-		t.Fatalf("ожидался EOF от сервера, получено %v", err)
+	defer resp.Body.Close()
+
+	var result operator.DeliveryResult
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatalf("некорректный JSON при HTTP %d: %v", resp.StatusCode, err)
 	}
-	select {
-	case status := <-service.result:
-		if status != http.StatusAccepted || attempts.Load() != 2 {
-			t.Fatalf("доставка завершилась со статусом %d после %d попыток", status, attempts.Load())
-		}
-	default:
-		t.Fatal("контроллер потерял ответ до завершения повторной доставки")
+	if resp.StatusCode != http.StatusOK || result.EventID != eventID ||
+		result.HTTPStatus == nil || *result.HTTPStatus != http.StatusAccepted || result.Error != nil {
+		t.Fatalf("неверный результат доставки при HTTP %d: %+v", resp.StatusCode, result)
 	}
-	t.Logf("WriteTimeout=%s, Retry-After=%d с: получатель вернул 429 и 202, контроллер получил EOF через %s", httpWriteTimeout, retryAfter, time.Since(start).Round(time.Millisecond))
+	if attempts.Load() != 2 {
+		t.Fatalf("ожидались две попытки доставки, получено %d", attempts.Load())
+	}
+	t.Logf("Общий WriteTimeout=%s, Retry-After=%s с: получатель вернул 429 и 202, контроллер получил 200 через %s", httpWriteTimeout, retryAfter, time.Since(start).Round(time.Millisecond))
 }
