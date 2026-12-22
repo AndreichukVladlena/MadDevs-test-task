@@ -21,7 +21,7 @@ type retryingDelivery struct {
 	client   *http.Client
 }
 
-// Deliver моделирует ожидание Retry-After в 5Б и отправляет оба запроса только в httptest.
+// Deliver моделирует ожидание Retry-After в 5Б и отправляет запросы только в httptest.
 func (s retryingDelivery) Deliver(ctx context.Context, id string, newEventID, retry bool) (operator.DeliveryResult, error) {
 	if newEventID || !retry {
 		return operator.DeliveryResult{}, errors.New("ожидалась повторная доставка исходного события")
@@ -39,35 +39,54 @@ func (s retryingDelivery) Deliver(ctx context.Context, id string, newEventID, re
 		return resp.StatusCode, resp.Header.Get("Retry-After"), nil
 	}
 
-	status, retryAfter, err := send()
-	if err != nil {
-		return operator.DeliveryResult{}, err
+	for attempt := 1; ; attempt++ {
+		status, retryAfter, err := send()
+		if err != nil {
+			return operator.DeliveryResult{}, err
+		}
+		if status != http.StatusTooManyRequests || attempt == 3 {
+			return operator.DeliveryResult{EventID: id, HTTPStatus: &status}, nil
+		}
+		seconds, err := strconv.Atoi(retryAfter)
+		if err != nil || seconds <= 0 {
+			return operator.DeliveryResult{}, errors.New("ожидался положительный Retry-After")
+		}
+		timer := time.NewTimer(time.Duration(seconds) * time.Second)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return operator.DeliveryResult{}, ctx.Err()
+		case <-timer.C:
+		}
 	}
-	seconds, err := strconv.Atoi(retryAfter)
-	if status != http.StatusTooManyRequests || err != nil || seconds <= 0 {
-		return operator.DeliveryResult{}, errors.New("ожидались 429 и Retry-After")
-	}
-	timer := time.NewTimer(time.Duration(seconds) * time.Second)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return operator.DeliveryResult{}, ctx.Err()
-	case <-timer.C:
-	}
-	status, _, err = send()
-	if err != nil {
-		return operator.DeliveryResult{}, err
-	}
-	return operator.DeliveryResult{EventID: id, HTTPStatus: &status}, nil
 }
 
 // Воспроизводим длинный Retry-After через настоящий HTTP-сервер с общим WriteTimeout.
 func TestMockDeliverReturnsResultAfterRetryAfter(t *testing.T) {
-	const retryAfter = "6"
+	for _, tc := range []struct {
+		name      string
+		throttled int32
+	}{
+		{"one_retry", 1},
+		{"two_retries", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			checkMockDeliverRetryAfter(t, tc.throttled)
+		})
+	}
+}
+
+func checkMockDeliverRetryAfter(t *testing.T, throttled int32) {
+	t.Helper()
+	const (
+		retryAfter    = 6 * time.Second
+		resultTimeout = 16 * time.Second
+	)
 	var attempts atomic.Int32
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if attempts.Add(1) == 1 {
-			w.Header().Set("Retry-After", retryAfter)
+		if attempts.Add(1) <= throttled {
+			w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter/time.Second)))
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
@@ -84,7 +103,7 @@ func TestMockDeliverReturnsResultAfterRetryAfter(t *testing.T) {
 	defer server.Close()
 
 	client := server.Client()
-	client.Timeout = 12 * time.Second
+	client.Timeout = resultTimeout
 	const eventID = "44444444-4444-4444-8444-444444444444"
 	body := strings.NewReader(`{"new_event_id":false,"retry":true}`)
 	req, err := http.NewRequest(http.MethodPost, server.URL+"/test/events/"+eventID+"/deliver", body)
@@ -109,8 +128,12 @@ func TestMockDeliverReturnsResultAfterRetryAfter(t *testing.T) {
 		result.HTTPStatus == nil || *result.HTTPStatus != http.StatusAccepted || result.Error != nil {
 		t.Fatalf("неверный результат доставки при HTTP %d: %+v", resp.StatusCode, result)
 	}
-	if attempts.Load() != 2 {
-		t.Fatalf("ожидались две попытки доставки, получено %d", attempts.Load())
+	if got, want := attempts.Load(), throttled+1; got != want {
+		t.Fatalf("ожидалось %d попыток доставки, получено %d", want, got)
 	}
-	t.Logf("Общий WriteTimeout=%s, Retry-After=%s с: получатель вернул 429 и 202, контроллер получил 200 через %s", httpWriteTimeout, retryAfter, time.Since(start).Round(time.Millisecond))
+	elapsed := time.Since(start)
+	if elapsed < time.Duration(throttled)*retryAfter || elapsed > resultTimeout {
+		t.Fatalf("результат доставки получен за %s при %d ожиданиях по %s и пределе %s", elapsed, throttled, retryAfter, resultTimeout)
+	}
+	t.Logf("Получатель вернул %d ответов 429 с Retry-After=%s, затем 202. Контроллер получил 200 через %s", throttled, retryAfter, elapsed.Round(time.Millisecond))
 }
