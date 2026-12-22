@@ -61,6 +61,9 @@ services:
       <<: *connection
       PGUSER: shop_app
       PGPASSWORD: ${SHOP_DB_PASSWORD:?Не задан SHOP_DB_PASSWORD}
+      SHOP_BUYER_TOKEN: ${SHOP_BUYER_TOKEN:?Не задан SHOP_BUYER_TOKEN}
+      MOCK_SERVICE_TOKEN: ${MOCK_SERVICE_TOKEN:?Не задан MOCK_SERVICE_TOKEN}
+      MOCK_WEBHOOK_SECRET: ${MOCK_WEBHOOK_SECRET:?Не задан MOCK_WEBHOOK_SECRET}
     ports:
       - host_ip: 127.0.0.1
         published: "${SHOP_PORT:-8080}"
