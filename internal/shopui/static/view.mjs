@@ -190,9 +190,9 @@ export function mount(root, client) {
 
   const logout = button('Выйти', 'button quiet');
   logout.addEventListener('click', () => client.logout());
-  const refresh = button('Обновить', 'button outline');
+  const refresh = button('Обновить', 'button outline refresh');
   refresh.addEventListener('click', () => {
-    if (state.snapshot && !state.refreshing) client.refresh();
+    if (state.snapshot && !state.refreshing && !state.busy) client.refresh();
   });
   const freshness = element('p', { class: 'freshness', role: 'status' });
   const notice = element('p', { class: 'notice', role: 'status', 'aria-atomic': 'true' });
@@ -204,7 +204,7 @@ export function mount(root, client) {
   });
   const retryPanel = element('div', { class: 'retry-panel', hidden: '' }, retryMessage, retryButton);
 
-  const balance = element('p', { class: 'balance money' });
+  const balance = element('p', { class: 'balance money', 'aria-live': 'polite' });
   const balanceHeading = element('h1', { id: 'balance-title', tabindex: '-1' }, 'Доступный баланс');
   const amount = element('input', {
     id: 'topup-amount', type: 'text', inputmode: 'decimal', autocomplete: 'off',
@@ -215,18 +215,28 @@ export function mount(root, client) {
     element('h2', { id: 'topup-form-title' }, 'Пополнение баланса'),
     element('label', { for: amount.id }, 'Сумма в USD'),
     element('div', { class: 'amount-controls' }, amount, topupButton),
-    element('p', { id: 'amount-hint', class: 'meta' }, 'От 0,01 до 1 000 000,00 USD. Например, 12,34.'));
+    element('p', { id: 'amount-hint', class: 'meta' }, 'От 0,01 до 1 000 000,00 USD'));
+  // A second click can arrive after the first command has already completed.
+  // A new top-up requires fresh input. Preserve any edits made during the request.
+  let submitted = false;
+  let needsNewAmount = false;
+  amount.addEventListener('input', () => {
+    submitted = needsNewAmount = false;
+    unavailable(topupButton, commandsLocked());
+  });
   topupForm.addEventListener('submit', event => {
     event.preventDefault();
-    if (!commandsLocked()) client.topup(amount.value);
+    if (commandsLocked() || needsNewAmount) return;
+    submitted = true;
+    client.topup(amount.value);
   });
 
   const orders = listSection('orders-title', 'Заказы', 'Заказов пока нет.');
   const topups = listSection('topups-title', 'Пополнения', 'Пополнений пока нет.');
   const movements = listSection('movements-title', 'История баланса', 'Движений по балансу пока нет.');
-  const toolbar = element('div', { class: 'toolbar' }, freshness, refresh);
+  const toolbar = element('div', { class: 'toolbar', hidden: '' }, refresh, logout);
   const account = element('div', { class: 'account', hidden: '' },
-    toolbar,
+    freshness,
     element('section', { class: 'hero', 'aria-labelledby': balanceHeading.id },
       element('div', { class: 'balance-card' }, balanceHeading, balance,
         element('p', { class: 'balance-hint' }, 'Средства для оплаты заказов')),
@@ -239,20 +249,23 @@ export function mount(root, client) {
       element('div', { class: 'header-content' },
         element('span', { class: 'brand' },
           element('span', { class: 'brand-mark', 'aria-hidden': 'true' }), 'Магазин'),
-        logout)),
+        toolbar)),
     element('main', { class: 'main' },
       element('div', { class: 'feedback' }, notice, retryPanel), login, account),
   );
 
   function createOrder({ order_id }) {
     const pay = button('Оплатить', 'button outline');
-    const orderLabel = element('span', { class: 'order-id', id: `order-label-${order_id}` }, order_id);
+    const orderLabel = element('summary', { id: `order-label-${order_id}` },
+      'Заказ № ' + order_id.slice(-6));
     const price = element('strong', { class: 'money', id: `order-price-${order_id}` });
     pay.setAttribute('aria-describedby', `${price.id} ${orderLabel.id}`);
     const row = element('li', { id: `order-${order_id}`, class: 'operation', tabindex: '-1' },
       element('div', { class: 'row-title' }, price, pay),
-      element('p', { class: 'meta' }, 'Заказ ', orderLabel));
-    pay.addEventListener('click', () => {
+      element('details', { class: 'operation-details' }, orderLabel,
+        element('p', { class: 'order-id meta' }, order_id)));
+    pay.addEventListener('click', event => {
+      if (event.detail > 1) return;
       if (!commandsLocked() && pay.getAttribute('aria-disabled') === 'false') client.pay(order_id);
     });
     return row;
@@ -277,7 +290,7 @@ export function mount(root, client) {
     const { snapshot, connecting, refreshing, stale, busy, retry, notice: message } = state;
 
     login.hidden = Boolean(snapshot);
-    account.hidden = logout.hidden = !snapshot;
+    account.hidden = toolbar.hidden = !snapshot;
     loginButton.textContent = connecting ? 'Входим…' : 'Войти';
     tokenInput.readOnly = Boolean(connecting);
     unavailable(loginButton, connecting);
@@ -291,14 +304,14 @@ export function mount(root, client) {
       const description = retry.kind === 'topup'
         ? `Пополнение на ${retry.amount} USD`
         : `Оплата заказа ${retry.orderId}`;
-      const instruction = `${description}. Исход запроса неизвестен. Повторите этот же запрос.`;
-      if (retryMessage.textContent !== instruction) retryMessage.textContent = instruction;
+      if (retryMessage.textContent !== description) retryMessage.textContent = description;
       retryButton.textContent = busy ? 'Повторяем…' : 'Повторить запрос';
       unavailable(retryButton, Boolean(busy));
     }
 
     if (!snapshot) {
       if (previous.snapshot) {
+        submitted = needsNewAmount = false;
         amount.value = '';
         tokenInput.value = '';
         for (const view of [orders, topups, movements]) view.list.replaceChildren();
@@ -315,9 +328,14 @@ export function mount(root, client) {
     if (balance.textContent !== formattedBalance) balance.textContent = formattedBalance;
     const freshnessText = stale ? 'Данные устарели. Показан последний полученный снимок.' : '';
     if (freshness.textContent !== freshnessText) freshness.textContent = freshnessText;
-    refresh.textContent = refreshing ? 'Обновляем…' : 'Обновить';
-    unavailable(refresh, Boolean(refreshing));
-    unavailable(topupButton, commandsLocked());
+    refresh.setAttribute('aria-busy', String(refreshing));
+    unavailable(refresh, Boolean(refreshing || busy));
+    if (submitted && previous.busy === 'topup' && !busy && !retry && message?.type !== 'error') {
+      amount.value = '';
+      submitted = false;
+      needsNewAmount = true;
+    }
+    unavailable(topupButton, commandsLocked() || needsNewAmount);
     topupButton.textContent = busy === 'topup' && !retry ? 'Отправляем…' : 'Пополнить';
 
     updateList(orders, snapshot.orders, order => `order-${order.order_id}`, createOrder, updateOrder);

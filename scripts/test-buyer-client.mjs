@@ -515,3 +515,24 @@ test("сбой хранилища до POST оставляет покупате�
   assert.equal(client.state().busy, null);
   assert.match(client.state().notice.message, /Хранилище вкладки недоступно/);
 });
+
+test("уведомление следует за конкретным пополнением и не скрывает новые ошибки", async () => {
+  const h = harness();
+  h.enqueue(response(200, snapshot()));
+  await h.client.login(TOKEN);
+  const target = { topup_id: ORDER, status: "pending" };
+  const unrelated = { topup_id: OTHER_ORDER, status: "credited" };
+  h.enqueue(response(201, target), response(200, snapshot({topups: [unrelated, target]})));
+  await h.client.topup("12,34");
+  assert.equal(h.state().notice.type, "info");
+  h.enqueue(response(200, snapshot({topups: [unrelated, {...target, status: "rejected"}]})));
+  await h.clock.advance(1000);
+  assert.equal(h.state().notice.type, "error");
+  assert.match(h.state().notice.message, /отклонил/);
+  h.enqueue(response(201, target), response(200, snapshot({topups: [target]})));
+  await h.client.topup("12,34");
+  await h.client.topup("-1");
+  h.enqueue(response(200, snapshot({topups: [{...target, status: "credited"}]})));
+  await h.clock.advance(1000);
+  assert.match(h.state().notice.message, /Введите сумму/);
+});

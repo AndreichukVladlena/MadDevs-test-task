@@ -19,6 +19,7 @@ import (
 	"maddevs.test/payments/internal/reconcile"
 	"maddevs.test/payments/internal/shop"
 	"maddevs.test/payments/internal/shopapi"
+	"maddevs.test/payments/internal/shopui"
 )
 
 const httpWriteTimeout = 5 * time.Second
@@ -71,6 +72,7 @@ func Run(ctx context.Context, args []string) error {
 			return dbCheck(ctx)
 		}
 		routes = handlerWithRoutes(check, func(mux *http.ServeMux) {
+			shopui.Register(mux)
 			shopapi.Register(mux, db, svc, sc.api)
 			shopapi.RegisterOrderPayments(mux, db, svc, sc.api)
 			shopapi.RegisterOps(mux, db, coordinator, ops.token)

@@ -162,12 +162,13 @@ export function createClient({
       const response = await send(path, options);
       let body = null;
       if ((!command && response.status === 200) ||
+          (command?.kind === "topup" && [200, 201, 202].includes(response.status)) ||
           (command && response.status >= 400 && response.status < 500 &&
             response.status !== 401 && response.status !== 429)) {
         try {
           body = await response.json();
         } catch {
-          // A definitive HTTP rejection still counts if its explanation was lost.
+          // A definitive status still counts even if the body was lost.
         }
       }
       return { status: response.status, body, retryAfter: retryDeadline(response) };
@@ -201,6 +202,17 @@ export function createClient({
         return endSession({ type: "error", message: "Контекст покупателя изменился. Войдите снова." });
       }
       const patch = { snapshot: body, stale: false };
+      // Only replace the notice for this command, never an intervening error.
+      if (state.notice?.topupId) {
+        const topup = body.topups.find(item => item.topup_id === state.notice.topupId);
+        if (topup?.status === "rejected") {
+          patch.notice = { type: "error", message: "Оператор отклонил пополнение. Баланс не изменился." };
+        } else if (topup?.status === "credited") {
+          patch.notice = { type: "success", message: topup.source === "reconciliation"
+            ? "Сверка восстановила пополнение. Деньги зачислены."
+            : "Деньги зачислены на баланс." };
+        }
+      }
       if (state.connecting) {
         patch.notice = restoreCommand(active, body.owner_id);
         patch.retry = active.command ? commandParameters(active.command) : null;
@@ -281,9 +293,11 @@ export function createClient({
     }
     if (command.kind === "topup" && (status === 200 || status === 201 || status === 202)) {
       resolveCommand(active);
-      return status === 202
-        ? { type: "info", message: "Пополнение сохранено и принято к обработке. Актуальный статус в списке пополнений." }
-        : { type: "success", message: "Пополнение принято. Проверьте его статус в списке пополнений." };
+      return {
+        type: "info",
+        topupId: body?.topup_id,
+        message: "Пополнение сохранено. Статус платежа появится в списке пополнений.",
+      };
     }
     if (command.kind === "pay" && status === 200) {
       resolveCommand(active);
