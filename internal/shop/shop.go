@@ -28,8 +28,15 @@ type txStarter interface {
 }
 
 func transaction(ctx context.Context, db txStarter, fn func(*sql.Tx) error) error {
-	for attempt := 1; ; attempt++ {
+	return withTransactionRetries(func() error {
 		_, err := transactOnce(ctx, db, fn)
+		return err
+	})
+}
+
+func withTransactionRetries(run func() error) error {
+	for attempt := 1; ; attempt++ {
+		err := run()
 		if attempt >= 3 || !retryTransaction(err) {
 			return err
 		}

@@ -23,21 +23,33 @@ var (
 )
 
 func (a *api) webhook(w http.ResponseWriter, r *http.Request) {
-	receivedAt := a.now().UTC()
+	receivedAt := a.now()
+	var verified shop.Delivery
+	var status int
+	var reason string
+	var duplicate bool
+	defer func() {
+		verified.LogDelivery(receivedAt, time.Now(), w.Header().Get("X-Request-Id"), status, duplicate, reason)
+	}()
+	reject := func(code int, cause string) {
+		status, reason = code, cause
+		writeError(w, status, reason)
+	}
+
 	stamps, signatures := r.Header.Values("X-Mock-Timestamp"), r.Header.Values("X-Mock-Signature")
 	if len(stamps) != 1 || len(signatures) != 1 || len(a.config.WebhookSecret) != sha256.Size ||
 		!signaturePattern.MatchString(signatures[0]) {
-		writeError(w, 401, "invalid_signature")
+		reject(401, "invalid_signature")
 		return
 	}
 	stamp, err := strconv.ParseInt(stamps[0], 10, 64)
 	if err != nil || stamp < 0 || strconv.FormatInt(stamp, 10) != stamps[0] {
-		writeError(w, 401, "invalid_signature")
+		reject(401, "invalid_signature")
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		writeError(w, 400, "invalid_request")
+		reject(400, "invalid_request")
 		return
 	}
 	mac := hmac.New(sha256.New, a.config.WebhookSecret)
@@ -45,35 +57,36 @@ func (a *api) webhook(w http.ResponseWriter, r *http.Request) {
 	mac.Write(body)
 	sig, err := hex.DecodeString(signatures[0][len("v1="):])
 	if err != nil || !hmac.Equal(mac.Sum(nil), sig) {
-		writeError(w, 401, "invalid_signature")
+		reject(401, "invalid_signature")
 		return
 	}
 	received := receivedAt.Unix()
 	if stamp < received-300 || stamp > received+300 {
-		writeError(w, 401, "stale_delivery")
+		reject(401, "stale_delivery")
 		return
 	}
 	if !isJSON(r) {
-		writeError(w, 415, "unsupported_media_type")
+		reject(415, "unsupported_media_type")
 		return
 	}
 	if r.URL.RawQuery != "" {
-		writeError(w, 400, "invalid_request")
+		reject(400, "invalid_request")
 		return
 	}
 	event, status := decodeDelivery(body)
 	switch status {
 	case 400:
-		writeError(w, 400, "invalid_request")
+		reject(400, "invalid_request")
 		return
 	case 422:
-		writeError(w, 422, "invalid_event")
+		reject(422, "invalid_event")
 		return
 	}
 
-	duplicate, err := a.commands.Accept(r.Context(), event, time.Unix(stamp, 0).UTC(), receivedAt, sha256.Sum256(body))
+	verified = event
+	duplicate, err = a.commands.Accept(r.Context(), event, time.Unix(stamp, 0).UTC(), receivedAt.UTC(), sha256.Sum256(body))
 	if err != nil {
-		writeCommandError(w, err)
+		reject(commandError(err))
 		return
 	}
 	status = http.StatusAccepted

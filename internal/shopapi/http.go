@@ -242,18 +242,23 @@ func writeAttemptError(w http.ResponseWriter, status int, code, attemptID string
 }
 
 func writeCommandError(w http.ResponseWriter, err error) {
+	status, code := commandError(err)
+	writeError(w, status, code)
+}
+
+func commandError(err error) (int, string) {
 	switch {
 	case errors.Is(err, shop.ErrKeyConflict):
-		writeError(w, 409, "key_conflict")
+		return 409, "key_conflict"
 	case errors.Is(err, shop.ErrEventConflict):
-		writeError(w, 409, "event_conflict")
+		return 409, "event_conflict"
 	case errors.Is(err, shop.ErrInvalidAmount):
-		writeError(w, 422, "invalid_amount")
+		return 422, "invalid_amount"
 	case errors.Is(err, shop.ErrInvalidCurrency):
-		writeError(w, 422, "invalid_currency")
+		return 422, "invalid_currency"
 	case errors.Is(err, shop.ErrBalanceLimit):
-		writeError(w, 422, "balance_limit_exceeded")
+		return 422, "balance_limit_exceeded"
 	default:
-		writeError(w, 503, "temporarily_unavailable")
+		return 503, "temporarily_unavailable"
 	}
 }

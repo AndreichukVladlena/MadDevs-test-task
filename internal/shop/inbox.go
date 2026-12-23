@@ -65,11 +65,11 @@ func (s *Shop) Accept(ctx context.Context, event Delivery, signedAt, receivedAt 
 }
 
 func (s *Shop) process(ctx context.Context) (bool, error) {
-	var id, result string
+	var id, result, reason string
 	var event Delivery
-	var received time.Time
+	var received, started, finished time.Time
 	var tries int
-	err := transaction(ctx, s.db, func(tx *sql.Tx) error {
+	work := func(tx *sql.Tx) error {
 		id = ""
 		var facts []byte
 		err := tx.QueryRowContext(ctx, `
@@ -82,16 +82,37 @@ func (s *Shop) process(ctx context.Context) (bool, error) {
 		if err != nil {
 			return err
 		}
+		// Только выбранная работа, без ожидания сигнала, соединения и выборки.
+		started = time.Now()
+		event = Delivery{}
 		if err = json.Unmarshal(facts, &event); err != nil {
+			event = Delivery{}
 			return err
 		}
-		result, _, err = apply(ctx, tx, event.Payment.TopupID, event.Payment, confirmation{inboxID: id, eventID: event.EventID})
+		result, reason, err = apply(ctx, tx, event.Payment.TopupID, event.Payment, confirmation{inboxID: id, eventID: event.EventID})
 		if err != nil {
 			return err
 		}
 		return changeOne(ctx, tx, `
 			UPDATE shop.inbox SET processed_at=clock_timestamp(),result=$2
 			WHERE id=$1 AND processed_at IS NULL`, id, result)
+	}
+	// Повтор транзакции может выбрать другое событие. Каждая попытка
+	// получает свой интервал, а неизвестный исход COMMIT не даёт credited.
+	err := withTransactionRetries(func() error {
+		started = time.Time{}
+		committing, err := transactOnce(ctx, s.db, work)
+		finished = time.Now()
+		if !started.IsZero() {
+			if err != nil {
+				result, reason = "error", "processing_failed"
+				if committing {
+					reason = "commit_failed"
+				}
+			}
+			event.logProcessing(started, finished, result, reason)
+		}
+		return err
 	})
 	if id == "" {
 		return false, err
@@ -107,7 +128,7 @@ func (s *Shop) process(ctx context.Context) (bool, error) {
 		signal(s.issues)
 	}
 	log.Printf("shop event_id=%s topup_id=%s payment_id=%s result=%s received_at=%s committed_at=%s",
-		event.EventID, event.Payment.TopupID, event.Payment.PaymentID, result, received.UTC().Format(time.RFC3339Nano), time.Now().UTC().Format(time.RFC3339Nano))
+		event.EventID, event.Payment.TopupID, event.Payment.PaymentID, result, received.UTC().Format(time.RFC3339Nano), finished.UTC().Format(time.RFC3339Nano))
 	return true, nil
 }
 
