@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from load_analysis import analyze, issue, parse_stage10, reconcile_intervals, tally, utc_now, utc_ns
+from load_analysis import analyze, issue, parse_stage10, peak_clients, reconcile_intervals, tally, utc_now, utc_ns
 from load_stand import OPS, SETTINGS, WAIT_SECONDS, QueueSamples, isolated_stand, runtime_diagnostics
 from load_verify import check, verify_account, verify_events, verify_runs
 from payment_stand import new_id
@@ -118,6 +118,9 @@ def run_phase(stand, phase, sampler, previous, automatic, errors):
     start = min(timings, key=lambda span: span[0])
     finish = max(timings, key=lambda span: span[1])
     phase.update(started_at=start[2], finished_at=finish[3], command_seconds=finish[1]-start[0])
+    phase["peak_clients"] = peak_clients(span[:2] for span in timings)
+    check(errors, phase["peak_clients"] == phase["clients"], "unexpected_client_concurrency",
+          phase=name, expected=phase["clients"], observed=phase["peak_clients"])
     deadline = finish[1] + WAIT_SECONDS
     first = sampler.read("phase_end", name)
     allowed = {p["topup_id"] for p in previous + phase["payments"]
@@ -195,6 +198,17 @@ def collect(stand, report, automatic):
             sources[key] = read()
         except Exception as exc:
             issue(errors, "stand", "diagnostic_read_failed", source=key, detail=exception_reason(exc))
+    # Между чтением БД и API может начаться очередная пустая сверка.
+    # Повторяем только чтение двух снимков, без повторного запуска нагрузки.
+    if automatic and "database" in sources and "reconciliation_runs" in sources:
+        for _ in range(3):
+            db_runs = sources["database"]["runs"]
+            if (all(r["finished_at"] for r in db_runs)
+                    and {r["run_id"] for r in db_runs} == {r["run_id"] for r in sources["reconciliation_runs"]}):
+                break
+            time.sleep(0.1)
+            sources["database"] = stand.state_snapshot()
+            sources["reconciliation_runs"] = stand.runs()
     db = report["database"] = sources.get("database", {})
     api = sources.get("buyer_api")
     runs = report["reconciliation_runs"] = sources.get("reconciliation_runs", [])

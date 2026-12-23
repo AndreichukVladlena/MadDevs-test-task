@@ -1,7 +1,8 @@
 import json
 import unittest
 
-from load_analysis import analyze, distribution, parse_stage10, reconcile_intervals, utc_ns
+from load_analysis import analyze, distribution, parse_stage10, peak_clients, reconcile_intervals, utc_ns
+from load_verify import verify_account, verify_runs
 
 
 def timestamps(start, end, terminal):
@@ -37,6 +38,39 @@ def payment(number, source="webhook"):
 
 
 class LoadAnalysisTest(unittest.TestCase):
+    def test_client_peak_excludes_touching_commands(self):
+        self.assertEqual(peak_clients([(0, 3), (1, 2), (2, 4), (5, 6)]), 2)
+
+    def test_processing_cannot_start_before_the_accepted_request(self):
+        ids, p, movement, inbox = payment(1)
+        phase = dict(payments=[p], command_seconds=1)
+        rows, _ = parse(delivery(ids, "r1", 202, 5, 6), delivery(ids, "r2", 200, 7, 8),
+                        processing(ids, 3, 10))
+        errors = []
+        analyze([phase], rows, dict(inbox=inbox, movements=[movement]), errors)
+        self.assertTrue(errors)
+        self.assertEqual(phase["webhook_availability"]["n"], 0)
+
+    def test_swapped_ledger_payment_ids_even_when_api_agrees(self):
+        payments = [payment(n)[1] for n in (1, 2)]
+        topups = [dict(p, currency="USD", amount_cents=100, status="credited",
+                       source="webhook", run_id=None, needs_review=False) for p in payments]
+        movements = [dict(t, movement_id="m" + t["topup_id"], order_id=None,
+                          payment_id=other["payment_id"]) for t, other in zip(topups, reversed(topups))]
+        db = dict(balances=[200], movements=movements, topups=topups,
+                  mock_payments=[dict(t, status="succeeded") for t in topups])
+        api = dict(balance_cents="200", currency="USD", movements=movements, topups=topups)
+        errors = []
+        verify_account(errors, db, api, payments, 2, "final")
+        self.assertEqual({e["number"] for e in errors}, {1, 2})
+
+    def test_unrelated_timer_cannot_prove_overlap(self):
+        run = dict(run_id="extra", planned=1, checked=1, status="success", interrupted=False,
+                   recovered=0, recoveries=[])
+        errors = []
+        verify_runs(errors, [run], dict(runs=[], run_items=[], movements=[]))
+        self.assertTrue(errors)
+
     def test_parser_uses_literal_marker_and_strict_types(self):
         ids, _, _, _ = payment(1)
         good = delivery(ids, "r1", 202, 3, 5)

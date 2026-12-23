@@ -52,6 +52,7 @@ def verify_account(errors, db, api, payments, expected_count, label):
                           for row in (shop_row, mock_row, api_row))
               and mock_row["status"] == "succeeded"
               and shop_row["status"] == api_row["status"] == status
+              and (not movement or movement["payment_id"] == expected[0])
               and api_row["source"] == movement.get("source")
               and api_row["run_id"] == movement.get("run_id")
               and not api_row["needs_review"],
@@ -103,7 +104,7 @@ def verify_runs(errors, runs, db):
     db_runs = {r["run_id"]: r for r in db["runs"]}
     api_runs = {r["run_id"]: r for r in runs}
     closed = {rid for rid, r in db_runs.items() if r["finished_at"]}
-    check(errors, closed <= api_runs.keys() and by_run.keys() <= api_runs.keys()
+    check(errors, closed == db_runs.keys() == api_runs.keys() and by_run.keys() <= closed
           and len(runs) == len(api_runs), "reconciliation_run_ids_mismatch")
     duplicate_topups = []
     webhook = {m["topup_id"]: m for m in db["movements"] if m["source"] == "webhook"}
@@ -117,7 +118,7 @@ def verify_runs(errors, runs, db):
                   and (run["planned"], run["checked"], run["problematic"], run["unprocessed"])
                   == (len(items), counts["checked"], counts["problem"], counts["todo"]),
                   "reconciliation_report_db_mismatch", run_id=rid)
-        if run["status"] in ("error", "partial") or run["interrupted"]:
+        if run["status"] != "success" or run["interrupted"]:
             issue(errors, "reconciliation", run["reason"] or run["status"], run_id=rid)
         expected = {(m["movement_id"], m["topup_id"], m["payment_id"], m["amount_cents"],
                      utc_ns(m["posted_at"])) for m in by_run[rid]}

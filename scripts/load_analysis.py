@@ -65,6 +65,16 @@ def parse_stage10(logs):
     return records, invalid
 
 
+def peak_clients(intervals):
+    """Одновременно занятые клиенты. На общей границе сначала учитываем завершение."""
+    events = [(t, change) for start, end in intervals for t, change in ((start, 1), (end, -1))]
+    peak = active = 0
+    for _, change in sorted(events):
+        active += change
+        peak = max(peak, active)
+    return peak
+
+
 def distribution(nanoseconds):
     samples = sorted(nanoseconds)
     n = len(samples)
@@ -205,8 +215,8 @@ def analyze(phases, records, state, errors):
                                            started_at=delivery["started_at"],
                                            finished_at=job["finished_at"]))
                 issue(errors, "telemetry", "cross_process_availability", number=n)
-            elif job["finished_ns"] < delivery["started_ns"]:
-                issue(errors, "telemetry", "negative_availability", number=n)
+            elif job["started_ns"] < delivery["started_ns"]:
+                issue(errors, "telemetry", "processing_before_delivery", number=n)
                 unmeasured.append(n)
             else:
                 available[job["process_id"]].append(job["finished_ns"] - delivery["started_ns"])
