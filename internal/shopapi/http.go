@@ -44,26 +44,27 @@ func Register(mux *http.ServeMux, db *sql.DB, commands shop.Commands, cfg Config
 	(&api{db: db, commands: commands, config: cfg, now: time.Now}).register(mux)
 }
 
+func registerRoute(mux *http.ServeMux, method, path string, handler http.HandlerFunc) {
+	mux.HandleFunc(method+" "+path, func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		handler(w, r.WithContext(ctx))
+	})
+	mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
+		allow := method
+		if method == http.MethodGet {
+			allow = "GET, HEAD"
+		}
+		w.Header().Set("Allow", allow)
+		writeError(w, 405, "method_not_allowed")
+	})
+}
+
 func (a *api) register(mux *http.ServeMux) {
-	register := func(method, path string, handler http.HandlerFunc) {
-		mux.HandleFunc(method+" "+path, func(w http.ResponseWriter, r *http.Request) {
-			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-			defer cancel()
-			handler(w, r.WithContext(ctx))
-		})
-		mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
-			allow := method
-			if method == http.MethodGet {
-				allow = "GET, HEAD"
-			}
-			w.Header().Set("Allow", allow)
-			writeError(w, 405, "method_not_allowed")
-		})
-	}
-	register(http.MethodGet, "/api/me", a.buyer(a.me))
-	register(http.MethodGet, "/api/topups/{id}", a.buyer(a.getTopup))
-	register(http.MethodPost, "/api/topups", a.buyer(a.createTopup))
-	register(http.MethodPost, "/webhooks/mock", a.webhook)
+	registerRoute(mux, http.MethodGet, "/api/me", a.buyer(a.me))
+	registerRoute(mux, http.MethodGet, "/api/topups/{id}", a.buyer(a.getTopup))
+	registerRoute(mux, http.MethodPost, "/api/topups", a.buyer(a.createTopup))
+	registerRoute(mux, http.MethodPost, "/webhooks/mock", a.webhook)
 	for _, path := range []string{"/api", "/api/", "/webhooks", "/webhooks/"} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, _ *http.Request) {
 			writeError(w, 404, "not_found")
@@ -226,13 +227,18 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 }
 
 func writeError(w http.ResponseWriter, status int, code string) {
+	writeAttemptError(w, status, code, "")
+}
+
+func writeAttemptError(w http.ResponseWriter, status int, code, attemptID string) {
 	type detail struct {
 		Code      string `json:"code"`
 		Retryable bool   `json:"retryable"`
+		AttemptID string `json:"attempt_id,omitempty"`
 	}
 	writeJSON(w, status, struct {
 		Error detail `json:"error"`
-	}{detail{Code: code, Retryable: status == 503}})
+	}{detail{Code: code, Retryable: status == 503, AttemptID: attemptID}})
 }
 
 func writeCommandError(w http.ResponseWriter, err error) {
