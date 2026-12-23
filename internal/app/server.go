@@ -72,6 +72,7 @@ func Run(ctx context.Context, args []string) error {
 		}
 		routes = handlerWithRoutes(check, func(mux *http.ServeMux) {
 			shopapi.Register(mux, db, svc, sc.api)
+			shopapi.RegisterOrderPayments(mux, db, svc, sc.api)
 			shopapi.RegisterOps(mux, db, coordinator, ops.token)
 		})
 		workers = append(workers, svc.Run, coordinator.Run)
