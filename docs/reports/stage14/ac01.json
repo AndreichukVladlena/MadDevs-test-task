@@ -1,0 +1,62 @@
+{
+  "chrome": "159.0.8154.113",
+  "playwright": "1.62.1",
+  "balances_cents": [
+    0,
+    10000,
+    2000
+  ],
+  "payment_id": "0cbd0192-b618-475d-a051-f793fa23e23c",
+  "topup_id": "d4586576-9d05-4ea7-a89c-dc84d32824cb",
+  "event_id": "e5ad891b-bbd4-4884-929d-133aa258d29f",
+  "paid_order_id": "22222222-2222-4222-8222-222222222221",
+  "unpaid_order_id": "22222222-2222-4222-8222-222222222222",
+  "amounts": [
+    "−80,00 USD",
+    "+100,00 USD"
+  ],
+  "links": [
+    "#order-22222222-2222-4222-8222-222222222221",
+    "#topup-d4586576-9d05-4ea7-a89c-dc84d32824cb"
+  ],
+  "requests": [
+    {
+      "path": "/api/topups",
+      "status": 201,
+      "request_id": "0fa7acfa-ebc5-4551-9300-7fb0c25f006d"
+    },
+    {
+      "path": "/api/orders/22222222-2222-4222-8222-222222222221/pay",
+      "status": 200,
+      "request_id": "30a681ac-57c7-442a-819d-dbe8ae71c8dc"
+    }
+  ],
+  "postgres": {
+    "balance_cents": 2000,
+    "reconciliation_runs": 0,
+    "movements": [
+      {
+        "movement_id": "15fa80e4-e61b-4905-b830-a29fa034fa30",
+        "source": "webhook",
+        "amount_cents": "10000",
+        "event_id": "e5ad891b-bbd4-4884-929d-133aa258d29f",
+        "topup_id": "d4586576-9d05-4ea7-a89c-dc84d32824cb",
+        "payment_id": "0cbd0192-b618-475d-a051-f793fa23e23c",
+        "order_id": null,
+        "run_id": null
+      },
+      {
+        "movement_id": "d3c28472-2bba-4b25-9871-4e0d18e4e6dc",
+        "source": "order",
+        "amount_cents": "-8000",
+        "event_id": null,
+        "topup_id": null,
+        "payment_id": null,
+        "order_id": "22222222-2222-4222-8222-222222222221",
+        "run_id": null
+      }
+    ]
+  },
+  "started_at": "2026-12-28T22:09:57Z",
+  "finished_at": "2026-12-28T22:10:41Z"
+}

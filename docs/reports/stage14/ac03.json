@@ -1,0 +1,101 @@
+{
+  "started_at": "2026-12-28T22:10:55Z",
+  "finished_at": "2026-12-28T22:11:17Z",
+  "balances_cents": [
+    0,
+    5000,
+    10000,
+    10000
+  ],
+  "lookup": [
+    {
+      "payment_id": "a2b0aeec-4b3b-4c7e-94a6-85b3c0702246",
+      "topup_id": "cd0ac637-eb4b-4bee-b214-ca9b0763991e",
+      "amount_cents": "5000",
+      "currency": "USD",
+      "status": "succeeded"
+    },
+    {
+      "payment_id": "70a6c0d1-6dad-432f-9797-65d13d3fdb01",
+      "topup_id": "79a6df55-88ea-472c-b260-a59be2fc870d",
+      "amount_cents": "5000",
+      "currency": "USD",
+      "status": "succeeded"
+    }
+  ],
+  "events": [
+    {
+      "payment_id": "a2b0aeec-4b3b-4c7e-94a6-85b3c0702246",
+      "event_id": "a29c13b9-9c3a-4794-9ab8-b08f3021a434",
+      "mode": "send",
+      "state": "delivered",
+      "tries": 1,
+      "stop_reason": null
+    },
+    {
+      "payment_id": "70a6c0d1-6dad-432f-9797-65d13d3fdb01",
+      "event_id": "cb1f8164-f659-42b2-9a8a-c1e9aba2ffa0",
+      "mode": "drop",
+      "state": "dropped",
+      "tries": 0,
+      "stop_reason": "drop"
+    }
+  ],
+  "movements": [
+    {
+      "payment_id": "70a6c0d1-6dad-432f-9797-65d13d3fdb01",
+      "topup_id": "79a6df55-88ea-472c-b260-a59be2fc870d",
+      "movement_id": "3e636294-6c91-4c62-8e3a-0ea9815d1e9f",
+      "amount_cents": "5000",
+      "currency": "USD",
+      "source": "reconciliation",
+      "run_id": "9470b46d-7106-42bc-8860-4457ee071431"
+    },
+    {
+      "payment_id": "a2b0aeec-4b3b-4c7e-94a6-85b3c0702246",
+      "topup_id": "cd0ac637-eb4b-4bee-b214-ca9b0763991e",
+      "movement_id": "98e8a850-e119-49e3-b4c3-1d6873c4908e",
+      "amount_cents": "5000",
+      "currency": "USD",
+      "source": "webhook",
+      "run_id": null
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "9470b46d-7106-42bc-8860-4457ee071431",
+      "trigger": "manual",
+      "status": "success",
+      "planned": 1,
+      "checked": 1,
+      "recovered": 1,
+      "problematic": 0,
+      "unprocessed": 0,
+      "recoveries": [
+        {
+          "topup_id": "79a6df55-88ea-472c-b260-a59be2fc870d",
+          "payment_id": "70a6c0d1-6dad-432f-9797-65d13d3fdb01",
+          "movement_id": "3e636294-6c91-4c62-8e3a-0ea9815d1e9f",
+          "amount_cents": "5000",
+          "currency": "USD",
+          "credited_at": "2026-12-28T22:11:15.50743Z"
+        }
+      ]
+    },
+    {
+      "run_id": "d5f0f6c9-a6a9-4d59-8b6e-510030068ab8",
+      "trigger": "manual",
+      "status": "success",
+      "planned": 0,
+      "checked": 0,
+      "recovered": 0,
+      "problematic": 0,
+      "unprocessed": 0,
+      "recoveries": []
+    }
+  ],
+  "cmp_exit_codes": {
+    "buyer_snapshot": 0,
+    "first_run_report": 0
+  }
+}
