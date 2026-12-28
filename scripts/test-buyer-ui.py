@@ -28,6 +28,8 @@ if __name__ == "__main__":
             wait_for(lambda: stand.sql("SELECT count(*) FROM shop.inbox "
                                        "WHERE result='duplicate' AND processed_at IS NOT NULL") == "1")
             stand.balance(9000, 5)
+            for item in stand.request("/api/me")["topups"]:
+                print("payment_id=" + item["payment_id"])
             print("OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов")
         finally:
             stand.compose("down", "-v", "--rmi", "local")

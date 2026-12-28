@@ -55,6 +55,7 @@ def exercise(s):
     assert pending["balance_cents"] == "0" and not pending["movements"]
     assert [(t["topup_id"], t["status"]) for t in pending["topups"]] == [(topup["topup_id"], "pending")]
 
+    print("payment_id=" + topup["payment_id"])
     event = s.state(topup)
     wait_for(lambda: s.sql("""SELECT i.event_id FROM shop.inbox i
         JOIN mock.mock_events e USING (event_id)

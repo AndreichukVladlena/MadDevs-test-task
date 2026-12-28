@@ -105,7 +105,7 @@ PLAN = (
     go_step("operator", "Роль mock_app, отдельная БД, оператор и очередь доставки.", {
         "AC03": ("TestLookup",),
         "AC14": ("TestPayment",),
-        "AC16": ("TestDeliver", "TestFailedDeliveries", "TestRestart", "TestInterruptedRequest"),
+        "AC16": ("TestDeliver", "TestFailedDeliveries", "TestExplicitRetry", "TestRestart", "TestInterruptedRequest"),
     }),
     go_step("shop-api", "HTTP-мультиплексор, клиент мока, роль shop_app и второй владелец.", {
         "AC02": ("TestAmount", "TestCreateValidation", "TestCreatePassesCurrencyAndMapsCommandErrors",
@@ -125,7 +125,7 @@ PLAN = (
     }),
     python_step("topups", "test-topups.py", "HTTP и PostgreSQL, автоматика выключена. "
                 "Скрипт запускает smoke и db/test.sh с проверкой прав shop_app.", "sidecar", {
-                    "AC02": ("AC02",), "AC04": ("Права shop_app",), "AC11": ("AC11",),
+                    "AC02": ("AC02",), "AC11": ("AC11",),
                     "AC14": ("AC14",), "AC16": ("AC16",),
                 }),
     go_step("reconcile-storage", "PostgreSQL, чистые данные на каждый тест хранилища.", {

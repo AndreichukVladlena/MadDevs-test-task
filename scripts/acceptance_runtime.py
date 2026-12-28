@@ -138,8 +138,6 @@ def apply_result(step, report, root, directory, env, revision, run=run_process):
         check["passed"] = completed and not check["missing"]
         if case in facts.get("cases", {}):
             check["actual"] = facts["cases"][case]["actual"]
-        elif "Права shop_app" in check["observed"] and completed:
-            check["actual"] = "db/test.sh завершился, UPDATE и DELETE журнала под shop_app отклонены."
         elif check["observed"]:
             check["actual"] = " · ".join(check["observed"])
     report["status"] = "passed" if completed and all(c["passed"] for c in report["checks"].values()) else "failed"

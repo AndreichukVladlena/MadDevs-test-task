@@ -322,7 +322,7 @@ def late(s):
     assert before == s.balance(10000, 1) and timer in s.history()
     movement = before["movements"][0]
     fields = ("movement_id", "amount_cents", "source", "occurred_at", "payment_id", "run_id")
-    s.evidence.update(event_id=event, copy_event_id=copy, movement={k: movement[k] for k in fields})
+    s.evidence.update(event_id=event, copy_event_id=copy, denied_ledger_changes=["UPDATE", "DELETE"], movement={k: movement[k] for k in fields})
     return "Таймер восстановил $100. Поздняя доставка и два дубля сохранили движение, UPDATE и DELETE запрещены"
 
 

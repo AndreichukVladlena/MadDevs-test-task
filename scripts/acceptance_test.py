@@ -27,7 +27,7 @@ END = "2026-12-23T12:00:01+00:00"
 
 def scenario(*ids):
     return {"version": 1, "cases": [
-        {"id": id, "passed": True, "actual": "Проверено одно зачисление", "evidence": {"credits": 1}}
+        {"id": id, "passed": True, "actual": "Проверено одно зачисление", "evidence": {"credits": 1, "denied_ledger_changes": ["UPDATE", "DELETE"]} if id == "AC04" else {"credits": 1}}
         for id in ids
     ]}
 
@@ -77,6 +77,7 @@ def load_fixture():
 def race_output():
     for i in range(1, 101):
         yield f"AC06 {i}/100"
+        yield f"payment_id={uuid.uuid4()}"
         for code in (200, 409):
             yield f"{uuid.uuid4()} {uuid.uuid4()} {START} {END} {code}"
 
@@ -138,6 +139,23 @@ class AcceptanceTest(unittest.TestCase):
         self.assertEqual(facts["cases"]["AC03"]["evidence"]["credits"], 1)
         self.assertEqual(errors, [])
 
+    def test_missing_ledger_privilege_check(self):
+        step = STEPS["reconciliation"]
+        data = scenario(*step.checks)
+        next(c for c in data["cases"] if c["id"] == "AC04")["evidence"].pop("denied_ledger_changes")
+        found, _, _ = confirmed(step, "", self.artifact(data), SOURCE)
+        self.assertNotIn("AC04", found)
+
+    def test_missing_payment_ids(self):
+        step = STEPS["payments"]
+        lines = list(race_output())
+        lines.pop(1)
+        found, _, _ = confirmed(step, "\n".join([*lines, PAY_RACE]), None, SOURCE)
+        self.assertNotIn("100 пар запросов", found)
+        step = STEPS["latency"]
+        line = f"AC01 event_id={uuid.uuid4()} HTTP 202 за 1.000000 мс, средства за 2.000000 мс"
+        self.assertNotIn("замеры AC01", confirmed(step, line + "\n" + LATENCY_FINAL, None, SOURCE)[0])
+
     def test_sidecar_negative_record(self):
         step = STEPS["reconciliation"]
         data = scenario(*step.checks)
@@ -198,7 +216,7 @@ class AcceptanceTest(unittest.TestCase):
 
     def test_latency_missing_or_over_target(self):
         step = STEPS["latency"]
-        line = f"AC01 event_id={uuid.uuid4()} HTTP 202 за 1.000000 мс, средства за 2000.000000 мс"
+        line = f"payment_id={uuid.uuid4()}\nAC01 event_id={uuid.uuid4()} HTTP 202 за 1.000000 мс, средства за 2000.000000 мс"
         self.assertIn("замеры AC01", confirmed(step, line + "\n" + LATENCY_FINAL, None, SOURCE)[0])
         self.assertNotIn("замеры AC01", confirmed(step, LATENCY_FINAL, None, SOURCE)[0])
         self.assertNotIn("замеры AC01", confirmed(step, line.replace("2000", "2001") + "\n" +
@@ -274,13 +292,13 @@ class AcceptanceTest(unittest.TestCase):
                             lines += [f"# tests {len(proofs)}", f"# pass {len(proofs)}",
                                       "# fail 0", "# cancelled 0", "# skipped 0", "# todo 0"]
                         elif step.parser == "latency":
-                            lines = [LATENCY_FINAL,
+                            lines = [LATENCY_FINAL, f"payment_id={uuid.uuid4()}",
                                      f"AC01 event_id={uuid.uuid4()} HTTP 202 за 1.000000 мс, "
                                      "средства за 2.000000 мс"]
                         elif step.parser == "payments":
                             lines = [*proofs, *race_output()]
                         elif step.parser == "browser":
-                            lines = [*proofs, "Chrome 159.0.8154.113"]
+                            lines = [*proofs, "Chrome 159.0.8154.113", *(f"payment_id={uuid.uuid4()}" for _ in range(4))]
                         elif step.parser == "unittest":
                             lines = ["Ran 10 tests in 0.001s", "OK"]
                         return Process(0, output="\n".join(lines))

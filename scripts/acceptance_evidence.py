@@ -85,7 +85,10 @@ def node_tests(lines, wanted):
 
 def python_scenario(kind, lines, wanted):
     proofs = {line for line in lines if line in wanted}
-    facts = {"control_lines": sorted(proofs)}
+    ids = [m[1] for line in lines if (m := re.fullmatch(rf"payment_id=({UUID})", line))]
+    facts = {"control_lines": sorted(proofs), "payment_ids": ids}
+    if len(set(ids)) != len(ids) or (kind == "latency" and len(ids) != 1) or (kind == "browser" and len(ids) != 4):
+        return set(), facts, ["payment_ids_invalid"]
     if kind == "browser":
         versions = [m[1] for line in lines if (m := re.fullmatch(r"Chrome (\d+(?:\.\d+){1,4})", line))]
         if len(versions) != 1:
@@ -114,16 +117,19 @@ def payment_races(lines):
     for line in lines:
         marker = re.fullmatch(r"AC06 (\d{1,3})/100", line)
         if marker:
-            pairs.append((int(marker[1]), []))
+            pairs.append((int(marker[1]), [], []))
+        elif pairs and (payment := re.fullmatch(rf"payment_id=({UUID})", line)):
+            pairs[-1][2].append(payment[1])
         elif pairs and (row := re.fullmatch(rf"({UUID}) ({UUID}) ({TIME}) ({TIME}) (200|409)", line)):
             order, request, start, finish, code = row.groups()
             pairs[-1][1].append(dict(order_id=order, request_id=request, started_at=start,
                                      finished_at=finish, http_status=int(code)))
     examples = []
     orders, requests = set(), set()
-    for index, (number, rows) in enumerate(pairs, 1):
+    for index, (number, rows, payments) in enumerate(pairs, 1):
         try:
-            if (index != number or index > 100 or sorted(r["http_status"] for r in rows) != [200, 409]
+            if (index != number or index > 100 or len(payments) != 1
+                    or sorted(r["http_status"] for r in rows) != [200, 409]
                     or max(datetime.fromisoformat(r["started_at"]) for r in rows)
                     >= min(datetime.fromisoformat(r["finished_at"]) for r in rows)):
                 continue
@@ -132,7 +138,7 @@ def payment_races(lines):
         order_ids = {row["order_id"] for row in rows}
         request_ids = {row["request_id"] for row in rows}
         if len(order_ids) == len(request_ids) == 2 and not (order_ids & orders or request_ids & requests):
-            examples.append({"iteration": number, "requests": rows})
+            examples.append({"iteration": number, "payment_id": payments[0], "requests": rows})
             orders.update(order_ids)
             requests.update(request_ids)
     return {"iterations_started": len(pairs), "observed_pairs": len(examples),
@@ -141,7 +147,7 @@ def payment_races(lines):
 
 
 def scenario_file(path, wanted):
-    expected = wanted - {"Права shop_app"}
+    expected = wanted
     try:
         data = read_object(path)
     except (OSError, ValueError, RecursionError):
@@ -163,11 +169,9 @@ def scenario_file(path, wanted):
         records.setdefault(id, []).append({k: case[k] for k in ("passed", "actual", "evidence")})
     unique = {id: items[0] for id, items in records.items() if len(items) == 1}
     valid = not malformed and unique.keys() == expected
-    # db/test.sh выполняется test-topups.py перед сценариями. Его код выхода входит
-    # в код выхода скрипта, который отдельно проверяет общий запуск.
-    proofs = {id for id, case in unique.items() if case["passed"]}
-    if valid and "Права shop_app" in wanted:
-        proofs.add("Права shop_app")
+    proofs = {id for id, case in unique.items() if case["passed"] and case["evidence"]}
+    if "AC04" in proofs and unique["AC04"]["evidence"].get("denied_ledger_changes") != ["UPDATE", "DELETE"]:
+        proofs.remove("AC04")
     return proofs if valid else set(), {"cases": unique}, ([] if valid else ["scenario_cases_incomplete"])
 
 

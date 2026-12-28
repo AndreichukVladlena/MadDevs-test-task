@@ -56,7 +56,9 @@ def fresh(s, sql, amount="100"):
 
 
 def credit(s, sql, amount, key=None):
-    event = s.state(s.topup(amount, key))
+    payment = s.topup(amount, key)
+    print("payment_id=" + payment["payment_id"])
+    event = s.state(payment)
     wait_for(lambda: sql(f"""SELECT result FROM shop.inbox WHERE event_id='{event}'
         AND EXISTS (SELECT 1 FROM mock.mock_events WHERE event_id='{event}'
                     AND delivery_state='delivered')""") == "credited")
@@ -149,9 +151,9 @@ def check_state(s, sql, balance, orders, deltas):
 
 def ac06(s, sql):
     for i in range(100):
+        print(f"AC06 {i+1}/100")
         orders = fresh(s, sql)
         keys = new_id(), new_id()
-        print(f"AC06 {i+1}/100")
         responses = race(s, sql, orders, keys)
         assert sorted(code for code, _ in responses) == [200, 409], responses
         winner = 0 if responses[0][0] == 200 else 1
@@ -279,7 +281,9 @@ def ac15(s, sql):
 
 def recovered_payment(s, sql):
     a, b = fresh(s, sql, None)
-    event = s.state(s.topup(), delivery="hold")
+    payment = s.topup()
+    print("payment_id=" + payment["payment_id"])
+    event = s.state(payment, delivery="hold")
     url = "/ops/reconciliations"
     run = s.request(url, {}, 202, s.ops)["run_id"]
     wait_for(lambda: s.request(url + "/" + run, token=s.ops)["status"] == "success")

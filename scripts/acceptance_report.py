@@ -20,6 +20,7 @@ DIAGNOSTICS = {
     "assertion_failed": "Проверка внутри команды завершилась ошибкой",
     "compose_start_failed": "Служба Compose не достигла готовности",
     "python_subprocess_failed": "Вложенная команда завершилась ошибкой",
+    "payment_ids_invalid": "Идентификаторы платежей отсутствуют или повторяются",
     "chrome_version_missing": "Нет подтверждения версии Chrome",
     "scenario_file_missing_or_invalid": "Файл 11А отсутствует или не читается",
     "scenario_version_or_cases_invalid": "Неизвестный формат файла 11А",
@@ -105,6 +106,7 @@ def case_details(step, id):
     facts = step.get("facts", {})
     if id == "AC01" and "measurement" in facts:
         m = facts["measurement"]
+        yield f"Платёж `{facts['payment_ids'][0]}`."
         yield (f"HTTP 202 за {m['ack_ms']:.6f} мс, средства за {m['funds_ms']:.6f} мс, "
                f"событие `{m['event_id']}`.")
     if "chrome" in facts:
@@ -114,7 +116,7 @@ def case_details(step, id):
         yield (f"Зафиксировано {races['observed_pairs']}/100 пар перекрывающихся запросов. "
                f"Отсутствующих или неверных пар {races['invalid_or_missing_pairs']}.")
         if races["example"]:
-            yield "Пример из прогона №" + str(races["example"]["iteration"]) + "."
+            yield f"Пример из прогона №{races['example']['iteration']}, платёж `{races['example']['payment_id']}`."
             for row in races["example"]["requests"]:
                 yield (f"HTTP {row['http_status']}, запрос `{row['request_id']}`, заказ `{row['order_id']}`, "
                        f"с {row['started_at']} по {row['finished_at']}.")
