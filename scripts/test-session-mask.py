@@ -16,6 +16,34 @@ class SessionMaskTests(unittest.TestCase):
         self.assertEqual(mask_event(masked, **options), masked)
         return masked
 
+    def test_account_cookie_and_opaque_copies(self):
+        uid = "00000000-1000-4103-b003-123456789abc"
+        opaque = "gAAAAA" + "k" * 150
+        event = {"input": json.dumps({"accountId": uid, "echo": opaque, "payment_id": uid}),
+                 "output": [{"type": "encrypted_content", "encrypted_content": "hidden"},
+                            {"text": "Cookie: session=private; other=private\nSet-Cookie: id=private; HttpOnly"}]}
+        masked = self.assert_clean(event)
+        obj = json.loads(masked["input"])
+        self.assertEqual(obj["payment_id"], uid)
+        self.assertNotEqual(obj["accountId"], uid)
+        self.assertNotIn(opaque, obj["echo"])
+        self.assertNotIn("hidden", str(masked))
+        self.assertNotIn("private", str(masked))
+
+    def test_system_paths_and_opaque_values(self):
+        value = "/private/var/folders/ab/private-user-123/T/job"
+        masked = self.assert_clean({"input": value})["input"]
+        self.assertNotIn("private-user-123", masked)
+        self.assertTrue(masked.endswith("/T/job"))
+
+    def test_literal_across_embedded_json_and_utf8(self):
+        text = 'check {"token": {"nested": "example"}, "result": "готово"}'
+        options = {'literal_replacements': {'"token": {"nested": "example"}': '"token": "REDACTED_CREDENTIAL"'}}
+        masked = self.assert_clean({"input": text}, **options)
+        self.assertIn("готово", masked["input"])
+        self.assertNotIn("example", masked["input"])
+        self.assertIn("проверка", self.assert_clean({"input": '{"token": "foo", "text": "проверка"}'})["input"])
+
     def test_project_env_values_and_references(self):
         output = "\n".join((
             "POSTGRES_PASSWORD='synthetic db password'",

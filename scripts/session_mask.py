@@ -15,6 +15,8 @@ _EVENT_FIELDS = frozenset({
 })
 _MARKERS = {
     "credential": "REDACTED_CREDENTIAL",
+    "account": "REDACTED_ACCOUNT",
+    "opaque": "REDACTED_OPAQUE",
     "authorization": "REDACTED_AUTHORIZATION",
     "url_password": "REDACTED_PASSWORD",
     "api_key": "REDACTED_API_KEY",
@@ -25,6 +27,8 @@ _MARKERS = {
     "binary_attachment": "REDACTED_ATTACHMENT",
 }
 
+_OPAQUE = re.compile(r"gAAAA[A-Za-z0-9_-]{75,}={0,2}")
+_MAC_TEMP = re.compile(r"/var/folders/[\w-]+/(?P<value>[\w-]+)(?=/)")
 _PEM = re.compile(
     r"-----BEGIN (?P<label>[A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?)-----"
     r"[\s\S]*?-----END (?P=label)-----"
@@ -59,7 +63,7 @@ _ANGLE_EMAIL = re.compile(r"(?<=<)[^\s<>@]+@[^\s<>@]+(?=>)")
 _GIT_CONFIG = re.compile(
     r"\bgit[ \t]+config(?:[ \t]+--[\w-]+)*[ \t]+(?P<name>user\.(?:name|email))[ \t]+"
 )
-_HEADER_NAME = r"(?P<name>(?:proxy-)?authorization|(?:x-)?api-key|x-auth-token)"
+_HEADER_NAME = r"(?P<name>(?:proxy-)?authorization|(?:x-)?api-key|x-auth-token|x-demo-token|cookie|set-cookie)"
 _QUOTED_HEADER = re.compile(
     r"""(?P<quote>["'])""" + _HEADER_NAME
     + r"""[ \t]*:[ \t]*(?P<value>(?:\\[^\r\n]|(?!(?P=quote))[^\\\r\n])*)(?P=quote)""",
@@ -100,6 +104,12 @@ def _normalized(name):
 
 def _field_kind(name):
     name = _normalized(name)
+    if name in {"account_id", "creator_user_id"}:
+        return "account"
+    if name == "encrypted_content":
+        return "opaque"
+    if name in {"cookie", "set_cookie"}:
+        return "credential"
     if name in {"git_author_name", "git_committer_name", "author_name", "committer_name", "user.name"}:
         return "git_author"
     if name in {"email", "git_author_email", "git_committer_email", "author_email", "committer_email", "user.email"}:
@@ -132,7 +142,7 @@ def _render_json(value):
         return str(value)
     if isinstance(value, list):
         return "[" + ", ".join(map(_render_json, value)) + "]"
-    return json.dumps(value)
+    return json.dumps(value, ensure_ascii=False)
 
 
 class _Masker:
@@ -233,6 +243,8 @@ class _Masker:
 
     def _plain_text(self, text):
         text = self._literal_text(text)
+        text = self._substitute(_OPAQUE, text, "opaque")
+        text = self._substitute(_MAC_TEMP, text, "home_path", "value")
         text = self._substitute(_PEM, text, "private_key")
         if _PEM_START.search(text):
             self.risks.add("incomplete_private_key")
@@ -251,6 +263,8 @@ class _Masker:
         return self._substitute(_API_KEY, text, "api_key")
 
     def _text(self, text):
+        # A reviewed literal can span several keys in an embedded document.
+        text = self._literal_text(text)
         # Only reserialize a decoded fragment when its contents changed.
         # Plain tool logs can contain JSON alongside unchanged surrounding text.
         parts = []
