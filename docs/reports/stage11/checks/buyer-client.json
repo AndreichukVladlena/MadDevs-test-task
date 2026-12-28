@@ -1,0 +1,67 @@
+{
+  "id": "buyer-client",
+  "status": "passed",
+  "settings": "Тесты клиента без браузера и сети.",
+  "timeout_seconds": 60,
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/test-buyer-client.mjs"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/buyer-client.json",
+  "diagnostics": [],
+  "checks": {
+    "AC02": {
+      "required": [
+        "AC02 проверяет формат и точные границы суммы до отправки"
+      ],
+      "observed": [
+        "AC02 проверяет формат и точные границы суммы до отправки"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "AC02 проверяет формат и точные границы суммы до отправки"
+    },
+    "AC14": {
+      "required": [
+        "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+      ],
+      "observed": [
+        "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+    },
+    "AC15": {
+      "required": [
+        "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+      ],
+      "observed": [
+        "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+    }
+  },
+  "started_at": "2026-12-28T10:06:53.145156+00:00",
+  "finished_at": "2026-12-28T10:06:53.544431+00:00",
+  "seconds": 0.399,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "totals": {
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  }
+}

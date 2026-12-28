@@ -1,0 +1,2504 @@
+{
+  "schema_version": 1,
+  "started_at": "2026-12-28T09:54:44.719960+00:00",
+  "finished_at": "2026-12-28T10:08:28.904004+00:00",
+  "environment": {
+    "python": "3.14.5",
+    "system": "Darwin",
+    "release": "25.5.0",
+    "architecture": "arm64",
+    "cpus": 8,
+    "shop_port": 0,
+    "mock_port": 0,
+    "bind_address": "127.0.0.1",
+    "reconciliation_auto_default": false,
+    "docker_client": "29.5.2",
+    "docker_engine": "29.5.2",
+    "compose": "5.5.0",
+    "node": "26.0.0"
+  },
+  "source": {
+    "commit": "b6aced91281db428b5cd95a805f902106dd33eb2",
+    "dirty": false
+  },
+  "source_at_end": {
+    "commit": "b6aced91281db428b5cd95a805f902106dd33eb2",
+    "dirty": false
+  },
+  "source_changed": false,
+  "interrupted": false,
+  "steps": [
+    {
+      "id": "check",
+      "status": "passed",
+      "settings": "Go vet, модульные тесты без БД, gofmt в закреплённом образе.",
+      "timeout_seconds": 900,
+      "command": [
+        "make",
+        "check"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/check.json",
+      "diagnostics": [],
+      "checks": {},
+      "started_at": "2026-12-28T09:54:45.074747+00:00",
+      "finished_at": "2026-12-28T09:55:17.593606+00:00",
+      "seconds": 32.519,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {}
+    },
+    {
+      "id": "operator",
+      "status": "passed",
+      "settings": "Роль mock_app, отдельная БД, оператор и очередь доставки.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-operator.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/operator.json",
+      "diagnostics": [],
+      "checks": {
+        "AC03": {
+          "required": [
+            "TestLookup"
+          ],
+          "observed": [
+            "TestLookup"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestLookup"
+        },
+        "AC14": {
+          "required": [
+            "TestPayment"
+          ],
+          "observed": [
+            "TestPayment"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestPayment"
+        },
+        "AC16": {
+          "required": [
+            "TestDeliver",
+            "TestFailedDeliveries",
+            "TestExplicitRetry",
+            "TestRestart",
+            "TestInterruptedRequest"
+          ],
+          "observed": [
+            "TestDeliver",
+            "TestFailedDeliveries",
+            "TestExplicitRetry",
+            "TestRestart",
+            "TestInterruptedRequest"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestDeliver · TestFailedDeliveries · TestExplicitRetry · TestRestart · TestInterruptedRequest"
+        }
+      },
+      "started_at": "2026-12-28T09:55:17.596527+00:00",
+      "finished_at": "2026-12-28T09:56:08.905058+00:00",
+      "seconds": 51.309,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestExplicitRetry": [
+            "PASS"
+          ],
+          "TestFailedDeliveries": [
+            "PASS"
+          ],
+          "TestPayment": [
+            "PASS"
+          ],
+          "TestLookup": [
+            "PASS"
+          ],
+          "TestDeliver": [
+            "PASS"
+          ],
+          "TestRestart": [
+            "PASS"
+          ],
+          "TestInterruptedRequest": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 59
+        }
+      }
+    },
+    {
+      "id": "shop-api",
+      "status": "passed",
+      "settings": "HTTP-мультиплексор, клиент мока, роль shop_app и второй владелец.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-shop-api.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/shop-api.json",
+      "diagnostics": [],
+      "checks": {
+        "AC02": {
+          "required": [
+            "TestAmount",
+            "TestCreateValidation",
+            "TestCreatePassesCurrencyAndMapsCommandErrors",
+            "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+          ],
+          "observed": [
+            "TestAmount",
+            "TestCreateValidation",
+            "TestCreatePassesCurrencyAndMapsCommandErrors",
+            "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestAmount · TestCreateValidation · TestCreatePassesCurrencyAndMapsCommandErrors · TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+        },
+        "AC10": {
+          "required": [
+            "TestTimeoutIncludesResponseBody",
+            "TestHTTPErrorAndBackoff"
+          ],
+          "observed": [
+            "TestTimeoutIncludesResponseBody",
+            "TestHTTPErrorAndBackoff"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestTimeoutIncludesResponseBody · TestHTTPErrorAndBackoff"
+        },
+        "AC11": {
+          "required": [
+            "TestShopPostgresRead",
+            "TestBuyerAccessAndRouting",
+            "TestInvalidWebhook",
+            "TestWebhookFreshnessAndOriginalBytes",
+            "TestWebhookFreshnessAndOriginalBytes/-301",
+            "TestWebhookFreshnessAndOriginalBytes/-300",
+            "TestWebhookFreshnessAndOriginalBytes/0",
+            "TestWebhookFreshnessAndOriginalBytes/300",
+            "TestWebhookFreshnessAndOriginalBytes/301"
+          ],
+          "observed": [
+            "TestShopPostgresRead",
+            "TestBuyerAccessAndRouting",
+            "TestInvalidWebhook",
+            "TestWebhookFreshnessAndOriginalBytes",
+            "TestWebhookFreshnessAndOriginalBytes/-301",
+            "TestWebhookFreshnessAndOriginalBytes/-300",
+            "TestWebhookFreshnessAndOriginalBytes/0",
+            "TestWebhookFreshnessAndOriginalBytes/300",
+            "TestWebhookFreshnessAndOriginalBytes/301"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestShopPostgresRead · TestBuyerAccessAndRouting · TestInvalidWebhook · TestWebhookFreshnessAndOriginalBytes · TestWebhookFreshnessAndOriginalBytes/-301 · TestWebhookFreshnessAndOriginalBytes/-300 · TestWebhookFreshnessAndOriginalBytes/0 · TestWebhookFreshnessAndOriginalBytes/300 · TestWebhookFreshnessAndOriginalBytes/301"
+        }
+      },
+      "started_at": "2026-12-28T09:56:08.908223+00:00",
+      "finished_at": "2026-12-28T09:56:48.236911+00:00",
+      "seconds": 39.329,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestBuyerAccessAndRouting": [
+            "PASS"
+          ],
+          "TestAmount": [
+            "PASS"
+          ],
+          "TestCreateValidation": [
+            "PASS"
+          ],
+          "TestCreatePassesCurrencyAndMapsCommandErrors": [
+            "PASS"
+          ],
+          "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded": [
+            "PASS"
+          ],
+          "TestShopPostgresRead": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes/-301": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes/-300": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes/0": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes/300": [
+            "PASS"
+          ],
+          "TestWebhookFreshnessAndOriginalBytes/301": [
+            "PASS"
+          ],
+          "TestInvalidWebhook": [
+            "PASS"
+          ],
+          "TestTimeoutIncludesResponseBody": [
+            "PASS"
+          ],
+          "TestHTTPErrorAndBackoff": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 121,
+          "skip": 3
+        }
+      }
+    },
+    {
+      "id": "shop-transactions",
+      "status": "passed",
+      "settings": "Транзакции магазина с PostgreSQL, роль shop_app.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-shop-transactions.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/shop-transactions.json",
+      "diagnostics": [],
+      "checks": {
+        "AC02": {
+          "required": [
+            "TestPendingLimit",
+            "TestFinalAndLateEvents"
+          ],
+          "observed": [
+            "TestPendingLimit",
+            "TestFinalAndLateEvents"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestPendingLimit · TestFinalAndLateEvents"
+        },
+        "AC11": {
+          "required": [
+            "TestUnknownLink",
+            "TestConflictingPaymentAcrossOwners",
+            "TestIssuesCheckedIndividually"
+          ],
+          "observed": [
+            "TestUnknownLink",
+            "TestConflictingPaymentAcrossOwners",
+            "TestIssuesCheckedIndividually"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestUnknownLink · TestConflictingPaymentAcrossOwners · TestIssuesCheckedIndividually"
+        },
+        "AC14": {
+          "required": [
+            "TestLostResponseParallelRetry",
+            "TestEarlyWebhook"
+          ],
+          "observed": [
+            "TestLostResponseParallelRetry",
+            "TestEarlyWebhook"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestLostResponseParallelRetry · TestEarlyWebhook"
+        },
+        "AC16": {
+          "required": [
+            "TestAcceptFailureAndRestart",
+            "TestRollbackAndRetries",
+            "TestLostCommitAcknowledgements"
+          ],
+          "observed": [
+            "TestAcceptFailureAndRestart",
+            "TestRollbackAndRetries",
+            "TestLostCommitAcknowledgements"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestAcceptFailureAndRestart · TestRollbackAndRetries · TestLostCommitAcknowledgements"
+        }
+      },
+      "started_at": "2026-12-28T09:56:48.241052+00:00",
+      "finished_at": "2026-12-28T09:57:15.681907+00:00",
+      "seconds": 27.441,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestConflictingPaymentAcrossOwners": [
+            "PASS"
+          ],
+          "TestAcceptFailureAndRestart": [
+            "PASS"
+          ],
+          "TestLostCommitAcknowledgements": [
+            "PASS"
+          ],
+          "TestRollbackAndRetries": [
+            "PASS"
+          ],
+          "TestEarlyWebhook": [
+            "PASS"
+          ],
+          "TestFinalAndLateEvents": [
+            "PASS"
+          ],
+          "TestLostResponseParallelRetry": [
+            "PASS"
+          ],
+          "TestPendingLimit": [
+            "PASS"
+          ],
+          "TestIssuesCheckedIndividually": [
+            "PASS"
+          ],
+          "TestUnknownLink": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 23,
+          "skip": 21
+        }
+      }
+    },
+    {
+      "id": "topups",
+      "status": "passed",
+      "settings": "HTTP и PostgreSQL, автоматика выключена. Скрипт запускает smoke и db/test.sh с проверкой прав shop_app.",
+      "timeout_seconds": 900,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-topups.py"
+      ],
+      "env": {
+        "AC_EVIDENCE_FILE": "$OUTPUT_DIR/evidence/topups.json"
+      },
+      "artifact": "evidence/topups.json",
+      "artifact_available": true,
+      "reference": "checks/topups.json",
+      "diagnostics": [],
+      "checks": {
+        "AC02": {
+          "required": [
+            "AC02"
+          ],
+          "observed": [
+            "AC02"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Ошибки суммы дали 422 без платежа, обе границы приняты. Отказ $12.34 сохранился, оплата отклонена"
+        },
+        "AC11": {
+          "required": [
+            "AC11"
+          ],
+          "observed": [
+            "AC11"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Две ошибки 401, свежие доставки приняты. Четыре расхождения без денег, конфликты финала и байтов сохранили $100"
+        },
+        "AC14": {
+          "required": [
+            "AC14"
+          ],
+          "observed": [
+            "AC14"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Два повтора нашли один платёж, новый ключ довёл баланс до $200. Отдельно ранний вебхук дал $100"
+        },
+        "AC16": {
+          "required": [
+            "AC16"
+          ],
+          "observed": [
+            "AC16"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "После 503, остановки после 202, отката и перезапуска мока в каждом прогоне одно зачисление $100 без сверки"
+        }
+      },
+      "started_at": "2026-12-28T09:57:15.685561+00:00",
+      "finished_at": "2026-12-28T09:58:38.303385+00:00",
+      "seconds": 82.618,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "cases": {
+          "AC02": {
+            "passed": true,
+            "actual": "Ошибки суммы дали 422 без платежа, обе границы приняты. Отказ $12.34 сохранился, оплата отклонена",
+            "evidence": {
+              "balance_cents": 0,
+              "movements": 0,
+              "payments": {
+                "fcb44ed3-fd72-4be4-ad3e-90195f480b63": "e2a3c16b-f869-42f1-8438-0481624e1070",
+                "76895ae6-7348-48ff-a6eb-b1b4abdfd3f2": "42654d87-c103-44eb-b1d3-44c9031d7ded",
+                "37465ec0-eccd-485b-b62c-54e04cfcc90a": "8a852f87-4407-456a-a0d6-5e1bf2cf796d"
+              },
+              "rejected_payment_id": "8a852f87-4407-456a-a0d6-5e1bf2cf796d",
+              "rejected_cents": 1234
+            }
+          },
+          "AC11": {
+            "passed": true,
+            "actual": "Две ошибки 401, свежие доставки приняты. Четыре расхождения без денег, конфликты финала и байтов сохранили $100",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "8912f0e8-d0a9-4edf-9ba7-015fcaefad1c": "bf00eff8-f6af-4a39-a6c8-1dc5b1039776",
+                "eb9e3da8-2c63-4a1a-a694-8c976b686be8": "2611009c-62ef-44f3-b53e-94c680114d48",
+                "d1edb318-c2fb-4629-89c1-bc4db904e577": "2c567cc0-6346-4765-8ee5-bd00d9443f86",
+                "d37452d3-f207-4906-aa60-9a8eba6415fe": "f291e22a-5c7f-4d57-9491-e19c34258d0f",
+                "2662036c-286b-4950-b376-a0b1978f357d": "8a2819fb-d13e-4c3e-9210-7178914aeecb",
+                "35727e3f-9212-48cc-8c56-3217670b5717": "2cdee1e6-0e35-4030-a516-2d281b47efd5",
+                "9e41f7a0-74d7-4879-b077-6a99726046db": "528e3aab-084f-4330-8761-414939b5b417",
+                "f459c351-3b34-4463-9bbd-0cc3a8a4a350": "b9f3d62a-d0d0-4f14-a6ab-c885f3423680"
+              },
+              "rejections": {
+                "invalid_signature": "f12c4dad-2efb-4262-9d3d-7f3d0ca3ae79",
+                "stale_delivery": "31293c3b-08e3-4d4d-8143-6044713bc8af"
+              },
+              "issues": {
+                "0e0fd69f-5a4e-4503-ba9b-292577625e15": "unknown_topup",
+                "e9bda45d-508b-46f2-98ff-8b34e5645a7d": "owner_mismatch",
+                "8e301602-90e2-4e71-b567-bf180fa43b8f": "currency_mismatch",
+                "1c7d9743-0bf9-464a-993f-3266d684af35": "amount_mismatch",
+                "fb1581e2-83c4-4df0-8383-41ccc3c57f30": "final_state_conflict",
+                "225c3f77-2902-4bd1-bdd4-a21c04d92a0f": "event_conflict"
+              }
+            }
+          },
+          "AC14": {
+            "passed": true,
+            "actual": "Два повтора нашли один платёж, новый ключ довёл баланс до $200. Отдельно ранний вебхук дал $100",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "983eff92-87ec-4080-809d-71c32e11c72f": "bdc1f101-d5b9-4628-a806-54a7dc99f142",
+                "8ef66d04-b47a-483e-a182-9101dd67e946": "1844af15-067f-4c8e-ae30-cfaec2503ee9",
+                "869de71f-ca61-4dc9-90a3-66729c3979cf": "28e9e4ef-0b2f-4f3e-b5cd-49b5610d59fb",
+                "3be5956f-f9d1-4ae8-a182-e2d26b6b20a6": "7c06561a-c5e9-481e-81da-59a9fc43c629"
+              },
+              "retried_payment_id": "bdc1f101-d5b9-4628-a806-54a7dc99f142",
+              "new_key_balance_cents": 20000,
+              "early_payment_id": "7c06561a-c5e9-481e-81da-59a9fc43c629"
+            }
+          },
+          "AC16": {
+            "passed": true,
+            "actual": "После 503, остановки после 202, отката и перезапуска мока в каждом прогоне одно зачисление $100 без сверки",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "3cb4bbd5-be4a-4142-903d-5ae5f3f5c550": "6f86c542-5fc4-4e10-9317-ff4085a30653",
+                "1d278853-c195-4d22-a78c-f67b8a64a3a4": "67e7925a-4cde-434f-a5c2-d1460c611ca3",
+                "754a30ba-9c4e-4b36-8605-9a78324b6ddc": "e5b2c692-2ff1-40a8-b508-388b5e29f2f5",
+                "6f0a6c1d-b166-48c9-961d-c71de6fbaafc": "4dd1ba70-abf1-4e66-8c4a-184a86236d61"
+              },
+              "restarted_mock_event_id": "b8620471-a8cd-459c-854a-cca01077119f",
+              "delivery_attempts": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "reconcile-storage",
+      "status": "passed",
+      "settings": "PostgreSQL, чистые данные на каждый тест хранилища.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-reconcile-storage.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/reconcile-storage.json",
+      "diagnostics": [],
+      "checks": {
+        "AC04": {
+          "required": [
+            "TestReconcileStorageWebhook"
+          ],
+          "observed": [
+            "TestReconcileStorageWebhook"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestReconcileStorageWebhook"
+        },
+        "AC07": {
+          "required": [
+            "TestReconcileStorageWebhook"
+          ],
+          "observed": [
+            "TestReconcileStorageWebhook"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestReconcileStorageWebhook"
+        },
+        "AC14": {
+          "required": [
+            "TestReconcileStorageAbsent"
+          ],
+          "observed": [
+            "TestReconcileStorageAbsent"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestReconcileStorageAbsent"
+        },
+        "AC18": {
+          "required": [
+            "TestReconcileStorageAC18Exhausted",
+            "TestReconcileStorageAC18FirstBatch",
+            "TestReconcileStorageAC18LastCommit",
+            "TestReconcileStorageOrder",
+            "TestReconcileStorageJoin"
+          ],
+          "observed": [
+            "TestReconcileStorageAC18Exhausted",
+            "TestReconcileStorageAC18FirstBatch",
+            "TestReconcileStorageAC18LastCommit",
+            "TestReconcileStorageOrder",
+            "TestReconcileStorageJoin"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestReconcileStorageAC18Exhausted · TestReconcileStorageAC18FirstBatch · TestReconcileStorageAC18LastCommit · TestReconcileStorageOrder · TestReconcileStorageJoin"
+        }
+      },
+      "started_at": "2026-12-28T09:58:38.307385+00:00",
+      "finished_at": "2026-12-28T09:59:09.433697+00:00",
+      "seconds": 31.127,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestReconcileStorageWebhook": [
+            "PASS"
+          ],
+          "TestReconcileStorageAbsent": [
+            "PASS"
+          ],
+          "TestReconcileStorageAC18Exhausted": [
+            "PASS"
+          ],
+          "TestReconcileStorageAC18FirstBatch": [
+            "PASS"
+          ],
+          "TestReconcileStorageAC18LastCommit": [
+            "PASS"
+          ],
+          "TestReconcileStorageJoin": [
+            "PASS"
+          ],
+          "TestReconcileStorageOrder": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 14
+        }
+      }
+    },
+    {
+      "id": "reconcile-ops",
+      "status": "passed",
+      "settings": "HTTP-маршруты диагностики и история запусков PostgreSQL.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-reconcile-ops.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/reconcile-ops.json",
+      "diagnostics": [],
+      "checks": {
+        "AC03": {
+          "required": [
+            "TestOpsPostgresAC18"
+          ],
+          "observed": [
+            "TestOpsPostgresAC18"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestOpsPostgresAC18"
+        },
+        "AC18": {
+          "required": [
+            "TestOpsPostgresAC18"
+          ],
+          "observed": [
+            "TestOpsPostgresAC18"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestOpsPostgresAC18"
+        }
+      },
+      "started_at": "2026-12-28T09:59:09.440255+00:00",
+      "finished_at": "2026-12-28T09:59:37.676061+00:00",
+      "seconds": 28.236,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestOpsPostgresAC18": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 14
+        }
+      }
+    },
+    {
+      "id": "reconciliation",
+      "status": "passed",
+      "settings": "Ручные и автоматические циклы, изолированные данные, контролируемые сбои, ожидание результата с дедлайном.",
+      "timeout_seconds": 900,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-reconciliation.py"
+      ],
+      "env": {
+        "AC_EVIDENCE_FILE": "$OUTPUT_DIR/evidence/reconciliation.json"
+      },
+      "artifact": "evidence/reconciliation.json",
+      "artifact_available": true,
+      "reference": "checks/reconciliation.json",
+      "diagnostics": [],
+      "checks": {
+        "AC03": {
+          "required": [
+            "AC03"
+          ],
+          "observed": [
+            "AC03"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Из двух платежей по $50 восстановлен только второй, после дублей и повтора $100"
+        },
+        "AC04": {
+          "required": [
+            "AC04"
+          ],
+          "observed": [
+            "AC04"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Таймер восстановил $100. Поздняя доставка и два дубля сохранили движение, UPDATE и DELETE запрещены"
+        },
+        "AC05": {
+          "required": [
+            "AC05"
+          ],
+          "observed": [
+            "AC05"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Одна неудачная доставка, первый старт восстановил $100, второй не добавил движений"
+        },
+        "AC07": {
+          "required": [
+            "AC07"
+          ],
+          "observed": [
+            "AC07"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "4 гонки с двумя ожидающими транзакциями, после обоих повторов по одному зачислению $100"
+        },
+        "AC10": {
+          "required": [
+            "AC10"
+          ],
+          "observed": [
+            "AC10"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Из 51 платежа один долго ожидающий. 6 таймаутов, до двух запросов, затем +$25. Retry-After соблюдён"
+        },
+        "AC14": {
+          "required": [
+            "AC14"
+          ],
+          "observed": [
+            "AC14"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "При потере ответа и вебхука после рестарта без внешнего ID ручная сверка восстановила $100"
+        },
+        "AC17": {
+          "required": [
+            "AC17"
+          ],
+          "observed": [
+            "AC17"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Платёж двухдневной давности остался pending два цикла, зачислен на третьем, на четвёртом $100"
+        },
+        "AC18": {
+          "required": [
+            "AC18"
+          ],
+          "observed": [
+            "AC18"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "Три сбоя дали 2+3, 2+3 и 5+0 восстановлений, совмещённый запуск один. Везде $50"
+        }
+      },
+      "started_at": "2026-12-28T09:59:37.678751+00:00",
+      "finished_at": "2026-12-28T10:05:17.118730+00:00",
+      "seconds": 339.412,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "cases": {
+          "AC03": {
+            "passed": true,
+            "actual": "Из двух платежей по $50 восстановлен только второй, после дублей и повтора $100",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 2,
+              "payments": {
+                "f8e54422-e0f7-4684-baad-0f49ca43b440": "7d6f55ba-b4f0-4dbd-8205-027c258cf286",
+                "24bab33e-b40b-4c6d-96e5-3e9bd0a50e13": "dce87cc8-543e-4ed4-a15a-e5fb038e01dc"
+              },
+              "run_ids": [
+                "0499be9d-8166-47af-81df-9327ea4e82e0",
+                "a89ad190-859c-4cce-8e6a-f97fb57f5132"
+              ],
+              "recovered_payment_id": "dce87cc8-543e-4ed4-a15a-e5fb038e01dc",
+              "run_id": "0499be9d-8166-47af-81df-9327ea4e82e0"
+            }
+          },
+          "AC04": {
+            "passed": true,
+            "actual": "Таймер восстановил $100. Поздняя доставка и два дубля сохранили движение, UPDATE и DELETE запрещены",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "run_ids": [
+                "db9f20c9-4905-4256-abcf-d1a3dff0081c",
+                "e650887a-5f44-40ed-8511-a8a15b417817"
+              ],
+              "payments": {
+                "75ba8042-00e2-4037-9571-77718ed2027a": "27f5f629-0477-423f-a2d4-6a09ab722a97"
+              },
+              "event_id": "f13a7ea1-d7c2-4d1e-b483-06c8a8f0bf69",
+              "copy_event_id": "316495ec-7585-472a-9a37-5abe3f7f497f",
+              "denied_ledger_changes": [
+                "UPDATE",
+                "DELETE"
+              ],
+              "movement": {
+                "movement_id": "a29c5844-56db-4904-a4a7-6d4483828ba4",
+                "amount_cents": "10000",
+                "source": "reconciliation",
+                "occurred_at": "2026-12-28T10:00:14.623423Z",
+                "payment_id": "27f5f629-0477-423f-a2d4-6a09ab722a97",
+                "run_id": "e650887a-5f44-40ed-8511-a8a15b417817"
+              }
+            }
+          },
+          "AC05": {
+            "passed": true,
+            "actual": "Одна неудачная доставка, первый старт восстановил $100, второй не добавил движений",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "7cd07a68-93ae-404d-b568-51ac50a6141f": "d54a4fdb-1df1-4dfc-bb25-df77e5b56711"
+              },
+              "run_ids": [
+                "aa2ef9f4-da26-4aea-91fb-adc739616655",
+                "59287dfc-0cb3-4b9b-807f-a26d58731437"
+              ],
+              "event_id": "21363816-ad5b-44ef-856b-2799120a2ee5",
+              "delivery_attempts": 1
+            }
+          },
+          "AC07": {
+            "passed": true,
+            "actual": "4 гонки с двумя ожидающими транзакциями, после обоих повторов по одному зачислению $100",
+            "evidence": {
+              "races": [
+                {
+                  "payment_id": "026780df-11c5-4991-bef3-589ab7378ecf",
+                  "run_id": "d60830aa-5dcb-485b-b819-7e2f96d5c40b",
+                  "source": "webhook",
+                  "waiting_transactions": 2
+                },
+                {
+                  "payment_id": "801fb3cd-3945-4180-9940-668b2f7eebaa",
+                  "run_id": "af376cf7-8a9c-449b-ac88-18486442b538",
+                  "source": "reconciliation",
+                  "waiting_transactions": 2
+                },
+                {
+                  "payment_id": "db27377a-ca7f-48aa-a0b9-1228bb3c9aef",
+                  "run_id": "d459cf94-75fc-43c3-af32-59526b24a98d",
+                  "source": "reconciliation",
+                  "waiting_transactions": 2
+                },
+                {
+                  "payment_id": "051b8ebb-30d2-43f2-bde2-5f5e32822220",
+                  "run_id": "fcdba6b8-598f-44ba-b4ba-90456dc34ff6",
+                  "source": "webhook",
+                  "waiting_transactions": 2
+                }
+              ],
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "57f0659f-d371-4f2e-9fb6-57d1b9bd06d8": "026780df-11c5-4991-bef3-589ab7378ecf",
+                "b4c7cceb-08e5-4067-bb0c-357d19caecb8": "801fb3cd-3945-4180-9940-668b2f7eebaa",
+                "141f307b-af5c-4dae-9dbe-b010fe867457": "db27377a-ca7f-48aa-a0b9-1228bb3c9aef",
+                "3fe55766-29a0-4ea4-afca-f2a7dae6ed90": "051b8ebb-30d2-43f2-bde2-5f5e32822220"
+              },
+              "run_ids": [
+                "d60830aa-5dcb-485b-b819-7e2f96d5c40b",
+                "9c58bada-92b4-467e-b853-74a7f660a29c",
+                "af376cf7-8a9c-449b-ac88-18486442b538",
+                "62c9fef3-e02d-411f-b283-1f55159d3e6f",
+                "d459cf94-75fc-43c3-af32-59526b24a98d",
+                "cd991a8f-50b4-42e1-b660-48c3a7e3854c",
+                "fcdba6b8-598f-44ba-b4ba-90456dc34ff6",
+                "8bf6cd9d-432e-4eae-95dd-523da674bc53"
+              ]
+            }
+          },
+          "AC10": {
+            "passed": true,
+            "actual": "Из 51 платежа один долго ожидающий. 6 таймаутов, до двух запросов, затем +$25. Retry-After соблюдён",
+            "evidence": {
+              "balance_cents": 2500,
+              "movements": 1,
+              "payments": {
+                "cecafdfb-8ed2-47ac-b64f-a6dec86684d0": "37500971-0e79-469e-a4d7-d470536ef1b9",
+                "0e7f500a-f364-411e-94e8-0576c98661e3": "c8cfd975-a64c-471d-b87c-380633a19bf8",
+                "4667dde6-1017-4d3e-a213-1c00cbe8cc5f": "5d3e94f4-b4b2-4c62-92cb-f363601b2813",
+                "5c232e12-217e-4532-a45e-57c5ca8d9a02": "8889c0f8-ef5c-4f2d-a7d2-ebafbc0cf0c3",
+                "f3782568-59e3-4e44-8299-b5cdfd5ac7e4": "38af47b9-cadd-4475-9869-bb40e6789fbe",
+                "fef06da7-fef3-4c82-8fc6-9f82910d33db": "382ca351-cefb-4668-88ca-e0ac6ff0784c",
+                "9378d0ed-574c-44c9-a71a-98eeceb8250f": "89a1009e-83bb-406e-9f25-a670181cdbbe",
+                "4821c527-d1ba-4bc5-a9ae-c5de3f4aecb9": "7754e47a-8c96-4e07-95d3-30e6635065dd",
+                "116bb6cd-2bab-4e3f-887e-96e5cca0e90a": "5a6d595d-1ca7-409c-a91d-b5ffe0d730b7",
+                "b5a7d19e-8897-4ed2-b1a3-cd21a9422076": "a3f8f0f5-3f10-4bb3-b06c-fd5e95e1d0d6",
+                "37cd0be3-cbe6-470d-9c36-4f66b1ac58b6": "bea0c08f-5cd7-4fe9-b141-7213d5e92c95",
+                "b61bfb3b-6c49-46b0-bd21-904490715608": "4290ebae-b7dd-4e27-bbf5-8251501dcc89",
+                "b14f6024-3a71-40e7-940d-356f64ff08f3": "5e9f076d-a5dd-4562-baed-3dd73db9c391",
+                "ecaec008-9d11-4d86-b80f-129fb5bb9cfb": "7c0e9f65-3a2a-4274-9943-b618d4cc93ac",
+                "12345af1-378b-419e-bc68-2d66f0dee96d": "e375e9b1-f9ff-4e75-8842-e0f8ca8d75e7",
+                "fc553bf8-7c2c-48e4-baaa-d1a6788ba290": "2b8b0135-2911-4c23-ae87-bab6a3aa0775",
+                "de9beeea-20c3-403b-ab90-c65a1a65e3f6": "38e1f4ed-ce97-4437-8d76-38d26d5a347d",
+                "624c0139-0fbd-429f-b62c-7d9106bdacd2": "1c7fc196-da78-4ee1-a6f6-b3ffc72f312e",
+                "ccaf855d-dc4f-4c5d-bc0a-f333774f094b": "1487ff3e-6bef-4213-b2ea-c22947debd07",
+                "f22d1cca-d1cf-4490-adfc-47cc57222a2a": "95089f0c-01d0-4055-9d0d-ea72aa32f183",
+                "30beb5ca-545f-48a4-a32d-6e5cf00d9c31": "583c376c-5d51-42c9-9bca-b9a272e42da4",
+                "3e01c08b-df81-48ad-a5d3-db4ef0e21a4c": "10bbb1c8-fa5e-4f00-91ae-0bab48d1135d",
+                "6dcf9dec-328d-480c-8a0b-370aec6adfe1": "5be5f602-0e25-4777-86b2-399d7a1af44a",
+                "69237f98-ebe2-46d5-90fe-5d8b60836214": "3908e866-5736-4bb0-88e1-4ccac2517ce1",
+                "fe5881e5-ff66-40ec-a4f4-4ba6ed59be61": "d8b572b0-97e1-46aa-8f31-09cf08cd561d",
+                "7d1ca9b7-a65e-4233-9eb6-ca2a1458ff29": "d50af3e2-3819-4d4f-976b-6089ad62563a",
+                "60faebb5-572f-457c-a694-a8c4aab742d2": "91917eba-661a-4056-8576-694fece98b6d",
+                "f521a5d8-86a3-4a7b-8edf-68756b6456fc": "6225b163-0242-411d-8441-1233924e963e",
+                "a93d3a36-7884-42c8-9175-577ed178f509": "a2ce8e5b-cb8c-4e6a-b1e5-b22c2436d1ce",
+                "eae76bf8-cccd-47f2-aaae-741fc711922d": "09daae93-3079-4a3a-a5fc-7b9654ed169a",
+                "b65cda06-a7a1-48ac-aac5-a35fe868120a": "cf542670-f1b0-4e9b-acea-2719e93f8787",
+                "8a0c914c-e750-4d05-bd8c-039e36dd3890": "8f6a13b6-53da-4c1c-87fa-e24e60f66e11",
+                "9cd66e25-e79d-4003-8b99-e08c04ee8a4f": "461ec52d-d245-46ac-945a-de4750f98f64",
+                "34f8c373-75d3-46bd-9dc5-4c54eb66962b": "5559bd71-743f-4809-a500-acddaf7607dc",
+                "b5749765-570c-4d88-928d-a5e5d6ed7aac": "f4ae2ab4-45f0-494a-af18-e7f632972209",
+                "c33b5675-bada-4f7d-b726-24f17c8dc646": "19f0bdb6-2632-48f1-b3e2-e6e53642e587",
+                "421a4b03-369f-4ee6-a845-51d03e589225": "12595f4f-3359-4a5d-9a65-2b53ea73946b",
+                "2e32e86e-319d-4844-b18d-3b4a3142bb9c": "2edb399a-4519-4299-b90a-e1ea8bcde1ef",
+                "68128513-eaeb-4c7a-a412-1691cd904d4b": "9fd5fb50-2d07-494f-85d0-17bcb3da1129",
+                "703db139-6f38-4be4-a313-35219ba8c6e4": "fe873bff-4c32-4348-af94-8595db610593",
+                "08038601-599a-4506-8af6-0c79f846c94b": "c13a17aa-823c-4aae-9457-b7fb68040345",
+                "1c70f418-6f96-4beb-99d5-b7fc3d61c5f2": "7589a3c0-166c-4ce6-9912-6bcb0c83c856",
+                "1cbbc37c-6e99-4a55-b2df-1b98524d1d76": "1473b325-f78e-4087-b16d-1ea4a1a87f78",
+                "0592da29-5679-4773-a9c7-d26eec9849f2": "82b79895-adac-4035-a1a7-49e343def0f9",
+                "ad373b26-2362-4b2c-9b5f-1056c4d3cf42": "43351a75-b0d2-4b27-aed9-bbff7836ea02",
+                "bda2ce04-d8c5-4872-bf03-4e022c98bb6c": "b5c2a715-7cdc-4b0c-aeb0-2007e6cd2dd9",
+                "35750a58-557e-480c-ae0e-628106147f03": "716727d0-43e3-4007-ac5a-70e5021cd220",
+                "f77755c6-c5ca-41fd-990c-5614a3d0a0db": "02e4100c-f88f-451a-8c76-4018858527c5",
+                "856be36f-bb1d-4d33-91e4-289c9b81af0b": "0ce6f03c-ee54-4486-91c8-01bbe6650737",
+                "8596fae6-f700-4d66-a744-bd805e3f4fb6": "ffee4cc0-7400-430f-af14-bc7445cdc02d",
+                "cddd0025-c8ef-4ac8-bd0f-4973e066869a": "8b03ca16-8c9a-4ebb-9e4d-50974a7a1419",
+                "a6a79d53-b1c2-4d65-b2cc-efa3ffa1b353": "46902a10-b4dd-40d3-a4ed-9bea023579b8"
+              },
+              "run_ids": [
+                "d29b2c39-1859-4c9a-83a0-046a7e6c90b7",
+                "49598525-a555-4d5e-8318-e018e03fdf85",
+                "a7f1b654-0f44-46a3-b11d-642b23970efb",
+                "758d477d-df38-417d-a651-5aec81487977",
+                "92f18eaf-9e61-4c68-9ffb-381d420d9ff4",
+                "a3e47ca6-61c0-4368-8e08-bdb4100e3b50"
+              ],
+              "long_pending": true,
+              "age_seconds": 172806,
+              "reason": "lookup_attempts_exhausted",
+              "attempts": [
+                {
+                  "position": "26",
+                  "attempt": "1",
+                  "started_at": "2026-12-28T10:02:16.853Z",
+                  "finished_at": "2026-12-28T10:02:17.855Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "208.585518ms",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                },
+                {
+                  "position": "1",
+                  "attempt": "1",
+                  "started_at": "2026-12-28T10:02:16.853Z",
+                  "finished_at": "2026-12-28T10:02:17.855Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "216.380182ms",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                },
+                {
+                  "position": "26",
+                  "attempt": "2",
+                  "started_at": "2026-12-28T10:02:18.067Z",
+                  "finished_at": "2026-12-28T10:02:19.070Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "407.543415ms",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                },
+                {
+                  "position": "1",
+                  "attempt": "2",
+                  "started_at": "2026-12-28T10:02:18.072Z",
+                  "finished_at": "2026-12-28T10:02:19.074Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "424.53632ms",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                },
+                {
+                  "position": "26",
+                  "attempt": "3",
+                  "started_at": "2026-12-28T10:02:19.480Z",
+                  "finished_at": "2026-12-28T10:02:20.482Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "0s",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                },
+                {
+                  "position": "1",
+                  "attempt": "3",
+                  "started_at": "2026-12-28T10:02:19.499Z",
+                  "finished_at": "2026-12-28T10:02:20.499Z",
+                  "http_status": "0",
+                  "reason": "request_timeout",
+                  "retry_in": "0s",
+                  "retry_after_at": "0001-01-01T00:00:00.000Z",
+                  "max_in_flight": "2"
+                }
+              ]
+            }
+          },
+          "AC14": {
+            "passed": true,
+            "actual": "При потере ответа и вебхука после рестарта без внешнего ID ручная сверка восстановила $100",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "b2f3f12a-a338-4b92-897a-e3c5c0b7bd3d": "6a639e93-8bdc-4613-ad51-d9556074dda6",
+                "0f1e9138-0d93-4d79-a609-699f4b836d4a": "90b27a72-d517-4311-b954-9bc032b845fb"
+              },
+              "run_ids": [
+                "eb26f38d-8c9c-4fd3-a665-f78b1da76893",
+                "57591fa3-3c91-4bfc-b685-42338fea4200",
+                "95c4ffef-ec42-46d7-a065-83fc4a3d9dbd",
+                "228cbc57-d565-4a25-be8a-e3f3a36e858b",
+                "ca3c32e3-634e-4b09-9bce-68310496aa04",
+                "a09b384e-4ede-44cd-93c3-629a3d4fdf0c"
+              ],
+              "lost_payment_id": "90b27a72-d517-4311-b954-9bc032b845fb"
+            }
+          },
+          "AC17": {
+            "passed": true,
+            "actual": "Платёж двухдневной давности остался pending два цикла, зачислен на третьем, на четвёртом $100",
+            "evidence": {
+              "balance_cents": 10000,
+              "movements": 1,
+              "payments": {
+                "3e2394b4-e3e9-48df-9531-6d928342aa26": "35f54a31-61cd-4812-9d60-5b22bde9275c"
+              },
+              "run_ids": [
+                "4694497e-37c6-4a76-bf80-6c2ab4ceb5e0",
+                "dca8025e-74be-4757-9750-a7e42a07c0ec",
+                "be8c37d5-ac73-4992-a005-307124b0af95",
+                "cf5c9ea5-994f-4fd2-9c7a-6bc647b58d24"
+              ]
+            }
+          },
+          "AC18": {
+            "passed": true,
+            "actual": "Три сбоя дали 2+3, 2+3 и 5+0 восстановлений, совмещённый запуск один. Везде $50",
+            "evidence": {
+              "balance_cents": 5000,
+              "movements": 5,
+              "payments": {
+                "b1679825-b678-4bcb-9a03-72a99333fe06": "954596a7-3e96-4e2d-b9f3-745721a521bf",
+                "1b38e447-2b7b-4e37-abc6-17392416524b": "18b828b2-670e-4187-a040-17eabfe7ad1f",
+                "3545f7c7-5e83-4e9e-9e18-33eaa539ec64": "cf7807e6-882c-44e6-a56d-da68425c4209",
+                "8e7d2520-c4ed-4df0-9b29-a45bf0f3a6f4": "90a8d0f5-2046-46cf-9923-31f439a36982",
+                "b2da1545-1472-4fa9-92b4-44bd945a2578": "caa212a5-a80f-41d0-87c7-c0a1dd78ceea",
+                "51fd6639-27a3-4861-a2f3-0d646f3f0c78": "c940228d-ff12-4467-96f7-314f55b1d93d",
+                "a50b2a44-4897-48f2-acb8-7b112e7c6485": "c7f50e3d-efab-447b-9b44-a0ba1818977d",
+                "4ce67e8e-09b0-4fbf-85ab-54f7cb82e55b": "29c1d5b8-4481-4637-82dc-d1a4cf8a6409",
+                "3e42394d-9d64-4180-ae37-4d2390bd19d6": "3f8b99b8-7efa-4b4b-80e7-7776e05c972c",
+                "681199c4-361c-4035-b32f-d519a1dedc08": "19a83e0e-2fb2-4493-a972-0b7989fe48b0",
+                "05af76a3-be4e-4971-9265-631321e80d9f": "eaa040d0-074d-43c2-a032-62fa853a5848",
+                "59f2bd99-21cd-4416-9f43-61fa3aade93d": "32f8e65f-0afa-4f98-b4d7-260ed12523e4",
+                "313fdfb0-acd0-4c16-ac7a-56273f8ef009": "90ba1b2e-a027-4ba8-8195-70c2e7aedcc0",
+                "3a066be8-ba55-4add-9e5b-52acf7797342": "58aee132-5bad-48af-a36a-abf6b9226688",
+                "0ecfa09b-95b2-4c54-a593-c0ba8f052b37": "d85b8d9a-61c8-4aa9-b88d-a4deabd4be95",
+                "70d9e83b-d7d0-45a1-ae4b-034f77f11a76": "d1d27cd2-9fd7-4ab5-9ceb-f600ad6f7c2e",
+                "9bc78390-f330-418a-941e-3c46d439d2a1": "b9453728-8c1b-4051-b708-c92ef00e1ad7",
+                "598bd6d7-bd03-4303-a890-7ca3c0942c79": "57304b7f-8813-4fd1-b315-33494e4dbd7f",
+                "5d692155-5bfd-422d-81d6-d2e7522549a9": "fde1bc14-087d-4122-b535-2e33fff9a051",
+                "a14d26df-255d-496c-b1a7-f50b75394550": "d519aae5-4664-4334-af05-1696011e2a30"
+              },
+              "run_ids": [
+                "a3deca34-1cd7-4e00-b230-55406e7f2213",
+                "3fc7346f-c1fe-4a5d-bd12-5cd79e8fec50",
+                "3353c801-184d-41ee-b362-ef0f3f0f88c1",
+                "21ef42a8-9604-45cb-afe2-83fd92bf8d33",
+                "c5b70120-9afe-45fa-81f5-5ac80f87cd68",
+                "3b88ff7b-24d2-4924-b4ca-a0cd1e9d901f",
+                "67752389-0540-45b8-9c43-9197c163fbc4",
+                "bc16c407-8483-49ca-afb4-ea3c096ec5e1",
+                "bb1c1dbf-2f75-4b77-ab92-d33709a4d565",
+                "4627e5f5-f4b9-4d17-8f4c-dcb3b8c15e3e"
+              ],
+              "exhausted": {
+                "run_id": "a3deca34-1cd7-4e00-b230-55406e7f2213",
+                "recovered": 2,
+                "interrupted": false,
+                "following_recovered": 3
+              },
+              "first": {
+                "run_id": "21ef42a8-9604-45cb-afe2-83fd92bf8d33",
+                "recovered": 2,
+                "interrupted": true,
+                "following_recovered": 3
+              },
+              "last": {
+                "run_id": "67752389-0540-45b8-9c43-9197c163fbc4",
+                "recovered": 5,
+                "interrupted": true,
+                "following_recovered": 0
+              },
+              "joined_run_id": "4627e5f5-f4b9-4d17-8f4c-dcb3b8c15e3e"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "payment-api",
+      "status": "passed",
+      "settings": "HTTP, PostgreSQL, проверка владения, ответов и сохранённых попыток.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-payment-api.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/payment-api.json",
+      "diagnostics": [],
+      "checks": {
+        "AC11": {
+          "required": [
+            "TestOrderPaymentPostgresHTTP"
+          ],
+          "observed": [
+            "TestOrderPaymentPostgresHTTP"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestOrderPaymentPostgresHTTP"
+        },
+        "AC15": {
+          "required": [
+            "TestOrderPaymentPostgresHTTP"
+          ],
+          "observed": [
+            "TestOrderPaymentPostgresHTTP"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestOrderPaymentPostgresHTTP"
+        }
+      },
+      "started_at": "2026-12-28T10:05:17.122019+00:00",
+      "finished_at": "2026-12-28T10:05:45.798597+00:00",
+      "seconds": 28.676,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestOrderPaymentPostgresHTTP": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 2
+        }
+      }
+    },
+    {
+      "id": "payment-storage",
+      "status": "passed",
+      "settings": "PostgreSQL, барьеры и триггер сбоя записи статуса.",
+      "timeout_seconds": 900,
+      "command": [
+        "sh",
+        "scripts/test-payment-storage.sh"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/payment-storage.json",
+      "diagnostics": [],
+      "checks": {
+        "AC06": {
+          "required": [
+            "TestPaymentStorageDifferentOrders"
+          ],
+          "observed": [
+            "TestPaymentStorageDifferentOrders"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestPaymentStorageDifferentOrders"
+        },
+        "AC08": {
+          "required": [
+            "TestPaymentStorageSameOrder",
+            "TestPaymentStorageSameKey",
+            "TestPaymentStorageRollback",
+            "TestPaymentStorageLostResponses",
+            "TestPaymentAfterRestart"
+          ],
+          "observed": [
+            "TestPaymentStorageSameOrder",
+            "TestPaymentStorageSameKey",
+            "TestPaymentStorageRollback",
+            "TestPaymentStorageLostResponses",
+            "TestPaymentAfterRestart"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestPaymentStorageSameOrder · TestPaymentStorageSameKey · TestPaymentStorageRollback · TestPaymentStorageLostResponses · TestPaymentAfterRestart"
+        },
+        "AC15": {
+          "required": [
+            "TestPaymentStorageLostResponses",
+            "TestPaymentAfterRestart"
+          ],
+          "observed": [
+            "TestPaymentStorageLostResponses",
+            "TestPaymentAfterRestart"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "TestPaymentStorageLostResponses · TestPaymentAfterRestart"
+        }
+      },
+      "started_at": "2026-12-28T10:05:45.802550+00:00",
+      "finished_at": "2026-12-28T10:06:14.158987+00:00",
+      "seconds": 28.357,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "required_tests": {
+          "TestPaymentStorageRollback": [
+            "PASS"
+          ],
+          "TestPaymentStorageLostResponses": [
+            "PASS"
+          ],
+          "TestPaymentStorageSameOrder": [
+            "PASS"
+          ],
+          "TestPaymentStorageDifferentOrders": [
+            "PASS"
+          ],
+          "TestPaymentStorageSameKey": [
+            "PASS"
+          ],
+          "TestPaymentAfterRestart": [
+            "PASS"
+          ]
+        },
+        "test_lines": {
+          "pass": 7
+        }
+      }
+    },
+    {
+      "id": "payments",
+      "status": "passed",
+      "settings": "HTTP и PostgreSQL, автоматика выключена, блокировка кошелька до входа обеих транзакций, два независимых соединения.",
+      "timeout_seconds": 1800,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-payments.py"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/payments.json",
+      "diagnostics": [],
+      "checks": {
+        "AC06": {
+          "required": [
+            "OK AC06 100/100, 0 нарушений, две транзакции в каждом прогоне, остаток 2000 центов",
+            "100 пар запросов"
+          ],
+          "observed": [
+            "OK AC06 100/100, 0 нарушений, две транзакции в каждом прогоне, остаток 2000 центов",
+            "100 пар запросов"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC06 100/100, 0 нарушений, две транзакции в каждом прогоне, остаток 2000 центов · 100 пар запросов"
+        },
+        "AC08": {
+          "required": [
+            "OK AC08 один заказ, разные и совпадающие ключи, точный остаток",
+            "OK AC08 полный откат, потеря ответа после COMMIT, повтор и конфликт ключа"
+          ],
+          "observed": [
+            "OK AC08 один заказ, разные и совпадающие ключи, точный остаток",
+            "OK AC08 полный откат, потеря ответа после COMMIT, повтор и конфликт ключа"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC08 один заказ, разные и совпадающие ключи, точный остаток · OK AC08 полный откат, потеря ответа после COMMIT, повтор и конфликт ключа"
+        },
+        "AC11": {
+          "required": [
+            "OK AC11 второй владелец, приоритет доступа и серверная цена"
+          ],
+          "observed": [
+            "OK AC11 второй владелец, приоритет доступа и серверная цена"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC11 второй владелец, приоритет доступа и серверная цена"
+        },
+        "AC15": {
+          "required": [
+            "OK AC15 отказ сохранён после пополнения, рестарта и последующей оплаты"
+          ],
+          "observed": [
+            "OK AC15 отказ сохранён после пополнения, рестарта и последующей оплаты"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC15 отказ сохранён после пополнения, рестарта и последующей оплаты"
+        }
+      },
+      "started_at": "2026-12-28T10:06:14.165518+00:00",
+      "finished_at": "2026-12-28T10:06:53.141929+00:00",
+      "seconds": 38.976,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "control_lines": [
+          "OK AC06 100/100, 0 нарушений, две транзакции в каждом прогоне, остаток 2000 центов",
+          "OK AC08 один заказ, разные и совпадающие ключи, точный остаток",
+          "OK AC08 полный откат, потеря ответа после COMMIT, повтор и конфликт ключа",
+          "OK AC11 второй владелец, приоритет доступа и серверная цена",
+          "OK AC15 отказ сохранён после пополнения, рестарта и последующей оплаты"
+        ],
+        "payment_ids": [
+          "01d5349e-cd01-4bdf-b94d-7332db78373b",
+          "0901a9da-9862-4e61-bd3a-3df524192195",
+          "fd8ece3c-1ad0-4371-99f7-e3b403cff44f",
+          "9b76da40-8a42-4e75-9802-520b72b2d4c6",
+          "45729aa5-89d1-418e-b154-cb525b30176a",
+          "7a918e2c-8f1e-43b9-9994-ebc5c7f1f04f",
+          "a526e218-25ba-4cc3-8026-14e0e56b7082",
+          "0fbc74fc-a75b-42d4-ba4d-c07524d3848d",
+          "02b20594-ee8e-4aa1-8c50-e6066f2ec01f",
+          "47084150-56c6-4d55-b5b3-3f7dc8ca013e",
+          "e812bee4-791f-408e-871b-dc6ca5af8836",
+          "de04736b-14a2-409e-944a-834222db727e",
+          "8897fdf9-94ca-45f3-89ab-5d9c45be25b3",
+          "4f4cb7ca-313b-4a31-b5c8-388f32b6771c",
+          "a28c08f7-94ed-406c-b422-d65f799d137f",
+          "b2be2d30-5c24-4cb9-a830-16e30deb16c9",
+          "3103bcb1-5113-4b77-b1cc-212d01dc63a3",
+          "c23220af-7fd2-4ee1-9c1b-07051e2ccf46",
+          "556103b6-da87-419b-9310-92b020bda0d8",
+          "c9962205-6b7d-4d4c-a06a-e3806ce393a3",
+          "decc2b2f-9a09-4e9f-997e-d369ca4c55b1",
+          "ca0b51f5-47e9-4617-acdd-f2aeea71afff",
+          "d7710db4-3f85-429a-90c3-c11a764d9359",
+          "cffda099-f643-42f3-82fe-9483cc181598",
+          "8317acac-9cda-4949-96d4-ba286f959591",
+          "ec7bc279-1a0f-46f9-99d6-c498efb13d91",
+          "c29f5ec3-ff76-4008-a680-b3558433b01d",
+          "481a8f06-9c48-4500-84d4-fff7a9e77a0d",
+          "1d00f75f-b95d-4604-93c5-c0dc31ec9e6f",
+          "2c4c8756-c0d9-45e2-bb4e-c57083e02cb6",
+          "d0019573-afd9-4aa5-87c1-d0e6b87bfe87",
+          "bab26ca8-dbed-41db-8af5-43a71fce0a71",
+          "33d223f6-390d-4f21-a1b9-881bb4fc4e7d",
+          "e279c3d5-7a6f-4ebd-a8eb-03d5481856a0",
+          "50d34726-0ebe-499b-bbb1-4e4a9f53ac4f",
+          "15ce3b27-4cff-4064-8c4a-aea212468666",
+          "390137d5-c02e-47b9-8b0f-ed9d8fcf6476",
+          "bfd5cfac-b9f6-458f-8782-f2eab7aeaa37",
+          "89cb741c-c699-4c71-b383-f5709342b972",
+          "be4c9b65-e5f0-470d-812a-ca870b5e1bf5",
+          "0d83e1eb-f334-4e67-8511-895f8ff6ec65",
+          "d8a49dfb-2e8e-4c0f-aea7-288e69fdd9b1",
+          "a22dca17-adc3-413f-b567-78b499630b1d",
+          "07fc39d1-4385-4dc3-b967-39f94b93b8b2",
+          "ec1dbffd-d4d9-4fab-9d38-431460611959",
+          "0c603a06-3ebb-4d59-9c90-673187d9a353",
+          "45a1d875-70d0-451b-90ff-e5da28039b99",
+          "d93c1d93-a6f1-422e-8841-680da48949a4",
+          "1c8e7e76-3b67-4e84-8caf-829b9f47657b",
+          "b8aa1d2e-78ad-49b1-8556-89a3f34e479e",
+          "7504e1f4-7a0a-4604-9e96-6685c800746b",
+          "b738d681-2864-48ba-9217-e25718d50790",
+          "6280a449-57ff-41d8-bb83-b329d4db8b8e",
+          "d24c1040-be86-4e67-968a-f2024819d41a",
+          "264ebcce-52a0-44b2-a4ce-1bc295d8b40d",
+          "ac16f50a-b986-4a5e-bad4-9c3301e2e2c9",
+          "b4a56157-931e-4faf-beae-56bcb0b01603",
+          "4e1e9d76-8df4-4864-a770-85a553318afb",
+          "5470c602-4b02-4b7b-ac84-88163f99951d",
+          "79340708-a50c-4a6d-ad4b-d63eced23436",
+          "5fbfa252-7036-4073-8676-2a4af1f86713",
+          "74431e82-ef35-4f2f-8564-b874ad1ccc74",
+          "e77c2362-9fdc-415c-9eed-db51ee52aa1f",
+          "6ee33e86-8038-47ef-b68e-df03df71bd3b",
+          "f20774fd-273c-4d16-b3c0-852a9aff8d83",
+          "b98d80aa-bc48-46aa-91eb-2ec3992ac61a",
+          "74d38763-20e1-428c-b8c5-760b1c3b960f",
+          "8bf497b0-0974-498d-bb72-e822e4f08c4a",
+          "fafc7166-9510-4278-b369-92d3dd0b5bb6",
+          "2c73cbaa-a6ef-48c5-861f-f10649eccae7",
+          "78e35373-bc25-4fdd-9214-eb71bd8a8b54",
+          "edf4c956-434e-49c5-a039-a2f8ecb7394d",
+          "5218652c-2c4f-4ba3-b03a-d7397ce27cb5",
+          "ee644cf5-5f00-4dee-bfad-e4c7b6e62e95",
+          "07b5b289-1dd7-4bc3-b7a8-5e292f614063",
+          "b866a300-a383-4267-8c54-087dcb7bd665",
+          "2775fa64-3fd9-4457-924a-73495bb13e80",
+          "e50e3e77-c45e-46b5-99ba-6512098d73dd",
+          "777335c8-0f7a-4f51-8c1a-0dd2bb3ab332",
+          "172ef5f9-d2c3-4717-b982-1c5b867b5916",
+          "3cbc0e82-e840-49f9-9b35-47de43586592",
+          "a85adc80-c394-459d-bb6b-4b1a59b717a6",
+          "2f4b925f-207c-448d-9693-07bbbbdac823",
+          "f8dd922d-79f2-4523-8670-6be6dde67b64",
+          "6f79a18c-7d3e-4a8b-96a3-0cb9e05ae85f",
+          "4018cf15-8178-4b6e-b26a-b3f3a1e6d076",
+          "ca26c7e1-a02e-4437-bd8e-d4809e75e40c",
+          "38cb8dea-2fdd-4dca-81fc-6db76231a989",
+          "f96d5b22-672c-4a3e-8024-11c72ad2d2df",
+          "21fbf8ed-7065-4b77-9d3c-2b13fe6729d7",
+          "02322553-b2be-48b8-af08-ea463c1ef8c8",
+          "ec514356-696c-4063-be02-91deb12c74d4",
+          "d74eed70-02e7-4a00-9af8-f454b101427e",
+          "888396ae-ee9e-4845-8147-b6b4bb009434",
+          "9ad1bbd7-6fe1-4ad0-b77c-e8594cab4765",
+          "039c0472-8667-4051-ad4f-10115005cc24",
+          "cd75fc8e-5b46-4446-80f3-3cd10445b74f",
+          "7ab4841e-dbc4-46c1-8452-ec499d92707b",
+          "a9f35417-7aa5-423a-a2a9-d4e0e468b387",
+          "ba819a8c-bef1-4027-9efc-b575624ac64d",
+          "4e0ebe43-27e5-42c6-8965-c3a77e811fd9",
+          "c90c19e7-11e5-4da1-bf31-32f5d645c649",
+          "113f4388-74e6-49d4-a9da-fef3fff36607",
+          "352ddc21-83b8-4593-8725-bffaddc8934d",
+          "89fb7f3e-bfa0-4c43-a783-13b60d6ca51d"
+        ],
+        "ac06": {
+          "iterations_started": 100,
+          "observed_pairs": 100,
+          "invalid_or_missing_pairs": 0,
+          "example": {
+            "iteration": 1,
+            "payment_id": "7a918e2c-8f1e-43b9-9994-ebc5c7f1f04f",
+            "requests": [
+              {
+                "order_id": "10530cff-6092-44c3-aba3-6fbf41a675f1",
+                "request_id": "79563c31-5529-4e6b-aac1-f0ba57b69612",
+                "started_at": "2026-12-28T10:06:38.119405+00:00",
+                "finished_at": "2026-12-28T10:06:38.171326+00:00",
+                "http_status": 200
+              },
+              {
+                "order_id": "4716ff68-a7ad-48d6-8753-34d9aaae92e3",
+                "request_id": "2979be46-3ba9-4c55-a48c-5eb1ef6c84a5",
+                "started_at": "2026-12-28T10:06:38.119513+00:00",
+                "finished_at": "2026-12-28T10:06:38.172269+00:00",
+                "http_status": 409
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "buyer-client",
+      "status": "passed",
+      "settings": "Тесты клиента без браузера и сети.",
+      "timeout_seconds": 60,
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "scripts/test-buyer-client.mjs"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/buyer-client.json",
+      "diagnostics": [],
+      "checks": {
+        "AC02": {
+          "required": [
+            "AC02 проверяет формат и точные границы суммы до отправки"
+          ],
+          "observed": [
+            "AC02 проверяет формат и точные границы суммы до отправки"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "AC02 проверяет формат и точные границы суммы до отправки"
+        },
+        "AC14": {
+          "required": [
+            "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+          ],
+          "observed": [
+            "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "потерянный ответ сохраняет пополнение для явного повтора только владельцем"
+        },
+        "AC15": {
+          "required": [
+            "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+          ],
+          "observed": [
+            "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409"
+        }
+      },
+      "started_at": "2026-12-28T10:06:53.145156+00:00",
+      "finished_at": "2026-12-28T10:06:53.544431+00:00",
+      "seconds": 0.399,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "totals": {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    {
+      "id": "buyer-ui",
+      "status": "passed",
+      "settings": "Google Chrome headless, Playwright, автоматика выключена, Playwright до 150 с, повторное чтение PostgreSQL.",
+      "timeout_seconds": 900,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-buyer-ui.py"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/buyer-ui.json",
+      "diagnostics": [],
+      "checks": {
+        "AC01": {
+          "required": [
+            "OK AC01 пополнение, защита от повтора, фокус, оплата и ссылки истории",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "observed": [
+            "OK AC01 пополнение, защита от повтора, фокус, оплата и ссылки истории",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC01 пополнение, защита от повтора, фокус, оплата и ссылки истории · OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+        },
+        "AC02": {
+          "required": [
+            "OK вход, запрет доступа, границы суммы, адаптивность",
+            "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+          ],
+          "observed": [
+            "OK вход, запрет доступа, границы суммы, адаптивность",
+            "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK вход, запрет доступа, границы суммы, адаптивность · OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+        },
+        "AC03": {
+          "required": [
+            "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "observed": [
+            "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход · OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+        },
+        "AC11": {
+          "required": [
+            "OK вход, запрет доступа, границы суммы, адаптивность"
+          ],
+          "observed": [
+            "OK вход, запрет доступа, границы суммы, адаптивность"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK вход, запрет доступа, границы суммы, адаптивность"
+        },
+        "AC14": {
+          "required": [
+            "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "observed": [
+            "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход",
+            "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход · OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов"
+        },
+        "AC15": {
+          "required": [
+            "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+          ],
+          "observed": [
+            "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа"
+        }
+      },
+      "started_at": "2026-12-28T10:06:53.546728+00:00",
+      "finished_at": "2026-12-28T10:07:20.304151+00:00",
+      "seconds": 26.757,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "control_lines": [
+          "OK AC01 пополнение, защита от повтора, фокус, оплата и ссылки истории",
+          "OK AC02 отказ оператора, AC15 потерянный 409 и исходный ключ после входа",
+          "OK вход, запрет доступа, границы суммы, адаптивность",
+          "OK поздний вебхук обработан как дубль, в API и БД 5 движений и 9000 центов",
+          "OK потеря ответа пополнения, сверка, поздняя доставка, устаревшие данные и выход"
+        ],
+        "payment_ids": [
+          "b0bf337b-00a6-4f13-9d2c-e2bc3e6301c2",
+          "4e63e4bf-b8f0-438a-8271-f93b90692a84",
+          "d922f3da-eb6e-41e6-9c56-e0685dae11c4",
+          "6d50dcc8-19fe-47ce-bd47-d2d09fb2021b"
+        ],
+        "chrome": "159.0.8154.113"
+      }
+    },
+    {
+      "id": "load-analysis",
+      "status": "passed",
+      "settings": "Фикстуры измерений и проверки источников без Docker.",
+      "timeout_seconds": 60,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/load_analysis_test.py"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/load-analysis.json",
+      "diagnostics": [],
+      "checks": {
+        "AC09": {
+          "required": [
+            "модульные тесты расчётов"
+          ],
+          "observed": [
+            "модульные тесты расчётов"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "модульные тесты расчётов"
+        }
+      },
+      "started_at": "2026-12-28T10:07:20.308186+00:00",
+      "finished_at": "2026-12-28T10:07:20.400190+00:00",
+      "seconds": 0.092,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "tests": 10
+      }
+    },
+    {
+      "id": "latency",
+      "status": "passed",
+      "settings": "Прогрев make smoke, автоматика выключена. Замеры от получения вебхука по часам процесса shop.",
+      "timeout_seconds": 900,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-latency.py"
+      ],
+      "env": {},
+      "artifact": null,
+      "artifact_available": false,
+      "reference": "checks/latency.json",
+      "diagnostics": [],
+      "checks": {
+        "AC01": {
+          "required": [
+            "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD",
+            "замеры AC01"
+          ],
+          "observed": [
+            "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD",
+            "замеры AC01"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD · замеры AC01"
+        }
+      },
+      "started_at": "2026-12-28T10:07:20.402832+00:00",
+      "finished_at": "2026-12-28T10:07:36.117566+00:00",
+      "seconds": 15.715,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "control_lines": [
+          "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD"
+        ],
+        "payment_ids": [
+          "620ab08c-07ab-42f3-b3d0-682e71c06b46"
+        ],
+        "measurement": {
+          "event_id": "e9d49711-e1b2-46d4-8624-acf600b81228",
+          "http_status": 202,
+          "ack_ms": 1.193458,
+          "funds_ms": 5.171375,
+          "funds_target_ms": 2000
+        }
+      }
+    },
+    {
+      "id": "load",
+      "status": "passed",
+      "settings": "Оба профиля последовательно, отдельный JSON, без параллельных групп.",
+      "timeout_seconds": 2700,
+      "command": [
+        "python3",
+        "-B",
+        "scripts/test-load.py",
+        "--profile",
+        "both",
+        "--output",
+        "$OUTPUT_DIR/ac09.json"
+      ],
+      "env": {},
+      "artifact": "ac09.json.gz",
+      "artifact_available": true,
+      "reference": "checks/load.json",
+      "diagnostics": [],
+      "checks": {
+        "AC09": {
+          "required": [
+            "оба профиля AC09"
+          ],
+          "observed": [
+            "оба профиля AC09"
+          ],
+          "missing": [],
+          "passed": true,
+          "actual": "оба профиля AC09"
+        }
+      },
+      "started_at": "2026-12-28T10:07:36.120535+00:00",
+      "finished_at": "2026-12-28T10:08:28.837936+00:00",
+      "seconds": 52.717,
+      "exit_code": 0,
+      "reason": null,
+      "facts": {
+        "profiles": [
+          {
+            "profile": "manual",
+            "passed_by_generator": true,
+            "errors": 0,
+            "started_at": "2026-12-28T10:07:36.287599+00:00",
+            "finished_at": "2026-12-28T10:07:54.438329+00:00",
+            "balance_cents": 12000,
+            "movements": 120,
+            "recoveries": 12,
+            "overlap_observations": 0,
+            "runs": [
+              {
+                "run_id": "38fc7bfb-949d-46d3-978a-2f6d4165f2e6",
+                "trigger": "manual",
+                "duration_ms": 3.725,
+                "recovered": 0
+              },
+              {
+                "run_id": "25f46c65-fc8b-43f7-9ee6-806c26d1022a",
+                "trigger": "manual",
+                "duration_ms": 18.122,
+                "recovered": 12
+              }
+            ],
+            "pending_events": 0,
+            "pending_payments": 0,
+            "phases": [
+              {
+                "name": "initial",
+                "started_at": "2026-12-28T10:07:51.522073+00:00",
+                "finished_at": "2026-12-28T10:07:51.630043+00:00",
+                "volume": 10,
+                "clients": 1,
+                "seconds": 0.10797195899999679,
+                "payments_per_second": 92.61663947396099,
+                "duplicates": 9,
+                "credits_by_source": {
+                  "webhook": 9,
+                  "reconciliation": 1
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 0,
+                    "max_oldest_age_seconds": null,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 1,
+                    "max_oldest_age_seconds": 0.10333,
+                    "end": {
+                      "count": 1,
+                      "oldest_age_seconds": 0.10333,
+                      "pending": [
+                        {
+                          "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                          "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                          "since": "2026-12-28T10:07:51.62189+00:00"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 18,
+                  "p95_ms": 2.629583,
+                  "max_ms": 2.629583
+                },
+                "webhook_availability": {
+                  "n": 9,
+                  "p95_ms": 4.51475,
+                  "max_ms": 4.51475
+                }
+              },
+              {
+                "name": "burst",
+                "started_at": "2026-12-28T10:07:51.788946+00:00",
+                "finished_at": "2026-12-28T10:07:52.632362+00:00",
+                "volume": 100,
+                "clients": 20,
+                "seconds": 0.8434046249999483,
+                "payments_per_second": 118.56705196513018,
+                "duplicates": 90,
+                "credits_by_source": {
+                  "webhook": 90,
+                  "reconciliation": 10
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 62,
+                    "max_oldest_age_seconds": 0.552627,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 83,
+                    "max_oldest_age_seconds": 1.164555,
+                    "end": {
+                      "count": 11,
+                      "oldest_age_seconds": 1.164555,
+                      "pending": [
+                        {
+                          "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                          "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                          "since": "2026-12-28T10:07:51.62189+00:00"
+                        },
+                        {
+                          "topup_id": "a45051d8-0f76-49d5-b08e-f90926a5805d",
+                          "payment_id": "f2d0ed8d-8964-443a-b14e-eef7843c6f6d",
+                          "since": "2026-12-28T10:07:51.82528+00:00"
+                        },
+                        {
+                          "topup_id": "a7db0887-f7d6-457b-8232-ec16a402ec66",
+                          "payment_id": "9b537eb0-689e-4848-ae78-cf6bc43d79eb",
+                          "since": "2026-12-28T10:07:51.829957+00:00"
+                        },
+                        {
+                          "topup_id": "512e12e5-660d-4404-a917-3e2182945304",
+                          "payment_id": "97faeb8a-a694-49e6-8683-f765ef2360f2",
+                          "since": "2026-12-28T10:07:51.98057+00:00"
+                        },
+                        {
+                          "topup_id": "3ad4c8de-191b-41fa-8b94-cbd13fa5a3ef",
+                          "payment_id": "b33133f8-c5bb-4596-814e-915886137c84",
+                          "since": "2026-12-28T10:07:52.067933+00:00"
+                        },
+                        {
+                          "topup_id": "1240ee54-40d4-46a3-b4bb-aa1d075b75c9",
+                          "payment_id": "6c1a1608-8fa2-4abd-a8c4-e0c865fc7763",
+                          "since": "2026-12-28T10:07:52.112824+00:00"
+                        },
+                        {
+                          "topup_id": "fd1b936e-7f15-4cff-95dc-513f21bc5e47",
+                          "payment_id": "670de0b4-dcb2-47a8-b0aa-635a1d32f22d",
+                          "since": "2026-12-28T10:07:52.143029+00:00"
+                        },
+                        {
+                          "topup_id": "108d6a05-9f4b-4916-b706-be753aed31a0",
+                          "payment_id": "315ab5f3-8f21-48d1-a6f9-87512937abec",
+                          "since": "2026-12-28T10:07:52.268889+00:00"
+                        },
+                        {
+                          "topup_id": "1ede422e-ddb5-4e38-8f96-53734d61efdd",
+                          "payment_id": "d2f40660-d8a8-415c-b84b-425df4a23fbf",
+                          "since": "2026-12-28T10:07:52.279117+00:00"
+                        },
+                        {
+                          "topup_id": "e35754d5-d551-4349-acc7-2169f882c4c6",
+                          "payment_id": "854a03bf-2233-4251-99d9-cb8a5cce98aa",
+                          "since": "2026-12-28T10:07:52.467207+00:00"
+                        },
+                        {
+                          "topup_id": "7a33f00b-0704-4f2f-b231-6c5cacb32966",
+                          "payment_id": "38f3f366-63a0-452b-b0b0-113a3c566b35",
+                          "since": "2026-12-28T10:07:52.535068+00:00"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 180,
+                  "p95_ms": 35.218375,
+                  "max_ms": 86.458333
+                },
+                "webhook_availability": {
+                  "n": 90,
+                  "p95_ms": 583.132126,
+                  "max_ms": 613.037542
+                }
+              },
+              {
+                "name": "final",
+                "started_at": "2026-12-28T10:07:52.853055+00:00",
+                "finished_at": "2026-12-28T10:07:52.953980+00:00",
+                "volume": 10,
+                "clients": 1,
+                "seconds": 0.10092537499986065,
+                "payments_per_second": 99.08310967399237,
+                "duplicates": 9,
+                "credits_by_source": {
+                  "webhook": 9,
+                  "reconciliation": 1
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 0,
+                    "max_oldest_age_seconds": null,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 12,
+                    "max_oldest_age_seconds": 1.438767,
+                    "end": {
+                      "count": 12,
+                      "oldest_age_seconds": 1.438767,
+                      "pending": [
+                        {
+                          "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                          "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                          "since": "2026-12-28T10:07:51.62189+00:00"
+                        },
+                        {
+                          "topup_id": "a45051d8-0f76-49d5-b08e-f90926a5805d",
+                          "payment_id": "f2d0ed8d-8964-443a-b14e-eef7843c6f6d",
+                          "since": "2026-12-28T10:07:51.82528+00:00"
+                        },
+                        {
+                          "topup_id": "a7db0887-f7d6-457b-8232-ec16a402ec66",
+                          "payment_id": "9b537eb0-689e-4848-ae78-cf6bc43d79eb",
+                          "since": "2026-12-28T10:07:51.829957+00:00"
+                        },
+                        {
+                          "topup_id": "512e12e5-660d-4404-a917-3e2182945304",
+                          "payment_id": "97faeb8a-a694-49e6-8683-f765ef2360f2",
+                          "since": "2026-12-28T10:07:51.98057+00:00"
+                        },
+                        {
+                          "topup_id": "3ad4c8de-191b-41fa-8b94-cbd13fa5a3ef",
+                          "payment_id": "b33133f8-c5bb-4596-814e-915886137c84",
+                          "since": "2026-12-28T10:07:52.067933+00:00"
+                        },
+                        {
+                          "topup_id": "1240ee54-40d4-46a3-b4bb-aa1d075b75c9",
+                          "payment_id": "6c1a1608-8fa2-4abd-a8c4-e0c865fc7763",
+                          "since": "2026-12-28T10:07:52.112824+00:00"
+                        },
+                        {
+                          "topup_id": "fd1b936e-7f15-4cff-95dc-513f21bc5e47",
+                          "payment_id": "670de0b4-dcb2-47a8-b0aa-635a1d32f22d",
+                          "since": "2026-12-28T10:07:52.143029+00:00"
+                        },
+                        {
+                          "topup_id": "108d6a05-9f4b-4916-b706-be753aed31a0",
+                          "payment_id": "315ab5f3-8f21-48d1-a6f9-87512937abec",
+                          "since": "2026-12-28T10:07:52.268889+00:00"
+                        },
+                        {
+                          "topup_id": "1ede422e-ddb5-4e38-8f96-53734d61efdd",
+                          "payment_id": "d2f40660-d8a8-415c-b84b-425df4a23fbf",
+                          "since": "2026-12-28T10:07:52.279117+00:00"
+                        },
+                        {
+                          "topup_id": "e35754d5-d551-4349-acc7-2169f882c4c6",
+                          "payment_id": "854a03bf-2233-4251-99d9-cb8a5cce98aa",
+                          "since": "2026-12-28T10:07:52.467207+00:00"
+                        },
+                        {
+                          "topup_id": "7a33f00b-0704-4f2f-b231-6c5cacb32966",
+                          "payment_id": "38f3f366-63a0-452b-b0b0-113a3c566b35",
+                          "since": "2026-12-28T10:07:52.535068+00:00"
+                        },
+                        {
+                          "topup_id": "8a8c27f9-df1e-40f1-af3a-bc7193182d28",
+                          "payment_id": "96a155a4-17a7-4c9d-b3e1-589948ffee81",
+                          "since": "2026-12-28T10:07:52.945962+00:00"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 18,
+                  "p95_ms": 4.548959,
+                  "max_ms": 4.548959
+                },
+                "webhook_availability": {
+                  "n": 9,
+                  "p95_ms": 4.645792,
+                  "max_ms": 4.645792
+                }
+              }
+            ],
+            "unconfirmed": []
+          },
+          {
+            "profile": "automatic",
+            "passed_by_generator": true,
+            "errors": 0,
+            "started_at": "2026-12-28T10:07:54.438430+00:00",
+            "finished_at": "2026-12-28T10:08:28.784528+00:00",
+            "balance_cents": 12000,
+            "movements": 120,
+            "recoveries": 32,
+            "overlap_observations": 21,
+            "runs": [
+              {
+                "run_id": "3ab6615a-53ef-459e-8be0-3c9dd0b9b568",
+                "trigger": "timer",
+                "duration_ms": 15.612,
+                "recovered": 1
+              },
+              {
+                "run_id": "f310766d-24ab-4a46-8e8c-402e919794ba",
+                "trigger": "timer",
+                "duration_ms": 12.97,
+                "recovered": 6
+              },
+              {
+                "run_id": "2f8a4e7e-45fe-407c-94ab-78bb0a10f862",
+                "trigger": "timer",
+                "duration_ms": 745.781,
+                "recovered": 24
+              },
+              {
+                "run_id": "b694ae17-fbf2-4668-868e-0b4f7eba7f6d",
+                "trigger": "timer",
+                "duration_ms": 13.863,
+                "recovered": 1
+              },
+              {
+                "run_id": "d61cd4db-71f5-47b7-b419-277e4c4b4fd5",
+                "trigger": "timer",
+                "duration_ms": 10.262,
+                "recovered": 0
+              },
+              {
+                "run_id": "b5017855-004d-4258-9a7d-9723e6da6922",
+                "trigger": "startup",
+                "duration_ms": 5.307,
+                "recovered": 0
+              }
+            ],
+            "pending_events": 0,
+            "pending_payments": 0,
+            "phases": [
+              {
+                "name": "initial",
+                "started_at": "2026-12-28T10:08:09.730540+00:00",
+                "finished_at": "2026-12-28T10:08:09.840187+00:00",
+                "volume": 10,
+                "clients": 1,
+                "seconds": 0.10964979199980007,
+                "payments_per_second": 91.1994434063152,
+                "duplicates": 9,
+                "credits_by_source": {
+                  "webhook": 9,
+                  "reconciliation": 1
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 0,
+                    "max_oldest_age_seconds": null,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 1,
+                    "max_oldest_age_seconds": 1.919888,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 18,
+                  "p95_ms": 0.913958,
+                  "max_ms": 0.913958
+                },
+                "webhook_availability": {
+                  "n": 9,
+                  "p95_ms": 4.428125,
+                  "max_ms": 4.428125
+                }
+              },
+              {
+                "name": "burst",
+                "started_at": "2026-12-28T10:08:17.349515+00:00",
+                "finished_at": "2026-12-28T10:08:18.341757+00:00",
+                "volume": 100,
+                "clients": 20,
+                "seconds": 0.9922297919999892,
+                "payments_per_second": 100.78310569413047,
+                "duplicates": 90,
+                "credits_by_source": {
+                  "webhook": 70,
+                  "reconciliation": 30
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 42,
+                    "max_oldest_age_seconds": 0.475927,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 48,
+                    "max_oldest_age_seconds": 3.897462,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 180,
+                  "p95_ms": 37.416833,
+                  "max_ms": 99.8795
+                },
+                "webhook_availability": {
+                  "n": 70,
+                  "p95_ms": 705.755417,
+                  "max_ms": 731.483626
+                }
+              },
+              {
+                "name": "final",
+                "started_at": "2026-12-28T10:08:22.881084+00:00",
+                "finished_at": "2026-12-28T10:08:22.982220+00:00",
+                "volume": 10,
+                "clients": 1,
+                "seconds": 0.10113733299999694,
+                "payments_per_second": 98.87545680090558,
+                "duplicates": 9,
+                "credits_by_source": {
+                  "webhook": 9,
+                  "reconciliation": 1
+                },
+                "queue_summary": {
+                  "events": {
+                    "max_count": 0,
+                    "max_oldest_age_seconds": null,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  },
+                  "payments": {
+                    "max_count": 1,
+                    "max_oldest_age_seconds": 3.769385,
+                    "end": {
+                      "count": 0,
+                      "oldest_age_seconds": null,
+                      "pending": []
+                    }
+                  }
+                },
+                "webhook_response": {
+                  "n": 18,
+                  "p95_ms": 0.7645,
+                  "max_ms": 0.7645
+                },
+                "webhook_availability": {
+                  "n": 9,
+                  "p95_ms": 4.347875,
+                  "max_ms": 4.347875
+                }
+              }
+            ],
+            "unconfirmed": []
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "AC01",
+      "title": "Штатный путь без сверки",
+      "settings": "Автоматика выключена, прогретый стенд, два заказа по $80.",
+      "expected": "В Chrome видны ожидание и результат. Вебхук даёт +$100, оплачивается один заказ, в истории +$100 и −$80, остаток $20. Сверок 0, средства доступны за ≤ 2 с.",
+      "status": "passed",
+      "steps": [
+        "buyer-ui",
+        "latency"
+      ]
+    },
+    {
+      "id": "AC02",
+      "title": "Ввод суммы и отказ оператора",
+      "settings": "Чистые данные для проверки отказа, денежная граница Int64.",
+      "expected": "Неверные суммы отклонены до вызова мока. $0.01 и $1 000 000 допустимы. Отказ на $12.34 виден, остаток $0. Повтор и поздний статус безопасны. При M−2 и ожидаемых 2 центах лишний цент даёт 422, повтор не занимает запас, подтверждение даёт M.",
+      "status": "passed",
+      "steps": [
+        "shop-api",
+        "shop-transactions",
+        "topups",
+        "buyer-client",
+        "buyer-ui"
+      ]
+    },
+    {
+      "id": "AC03",
+      "title": "Потеря уведомления и повторная сверка",
+      "settings": "Автоматика выключена, два пополнения по $50.",
+      "expected": "Оператор возвращает оба платежа. Остаток $50 → $100, два зачисления. Восстановлен только пропущенный платёж, повтор не меняет историю.",
+      "status": "passed",
+      "steps": [
+        "operator",
+        "reconcile-ops",
+        "reconciliation",
+        "buyer-ui"
+      ]
+    },
+    {
+      "id": "AC04",
+      "title": "Позднее уведомление",
+      "settings": "Автоматическая сверка, вебхук $100 задержан.",
+      "expected": "Цикл восстанавливает $100. Поздняя доставка и оба вида дублей оставляют исходное движение и ссылку на запуск. UPDATE и DELETE для роли приложения запрещены.",
+      "status": "passed",
+      "steps": [
+        "reconcile-storage",
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "AC05",
+      "title": "Перезапуск во время доставки",
+      "settings": "Магазин остановлен при доставке $100, повтор мока выключен.",
+      "expected": "Стартовая сверка восстанавливает платёж. После второго рестарта $100 и одно зачисление.",
+      "status": "passed",
+      "steps": [
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "AC06",
+      "title": "Одновременная покупка",
+      "settings": "100 независимых прогонов, $100, два заказа по $80, два клиента.",
+      "expected": "Обе транзакции перекрываются. В каждом прогоне 200 и 409 insufficient_funds, оплачен один заказ, одно списание, $20. Требуются 100 из 100 и пример запросов.",
+      "status": "passed",
+      "steps": [
+        "payment-storage",
+        "payments"
+      ]
+    },
+    {
+      "id": "AC07",
+      "title": "Гонка вебхука и сверки",
+      "settings": "Один подтверждённый платёж $100, ручная сверка и вебхук.",
+      "expected": "Одно зачисление. Источник и ссылка на запуск соответствуют победителю. Повторы безопасны.",
+      "status": "passed",
+      "steps": [
+        "reconcile-storage",
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "AC08",
+      "title": "Повтор оплаты и сбой при списании",
+      "settings": "$160 для гонки за один заказ, $100 для отката и потери ответа.",
+      "expected": "При конкуренции за заказ списание одно, второй заказ доводит остаток до $0. После отката остаток $100. Повтор после COMMIT сохраняет $20, конфликт ключа не списывает.",
+      "status": "passed",
+      "steps": [
+        "payment-storage",
+        "payments"
+      ]
+    },
+    {
+      "id": "AC09",
+      "title": "Переменная нагрузка",
+      "settings": "Два чистых стенда. 10 / 100 / 10 платежей по $1, 1 / 20 / 1 клиент. Каждый десятый вебхук пропущен, остальные доставлены дважды. Автотик 5 с, ожидание фазы до 60 с.",
+      "expected": "Без автоматики 108 зачислений до сверки и 12 / 0 восстановлений по двум запускам. С автоматикой наблюдается перекрытие. В обоих профилях 120 уникальных зачислений, $120, пустые очереди и замеры по фазам.",
+      "status": "passed",
+      "steps": [
+        "load-analysis",
+        "load"
+      ]
+    },
+    {
+      "id": "AC10",
+      "title": "Временная недоступность оператора",
+      "settings": "51 платёж, партия 25, параллелизм 2, автоматическая сверка.",
+      "expected": "Цикл завершается ошибкой с причиной без зачисления. Проверены паузы, бюджеты и параллелизм, платёж отмечен долго ожидающим. Следующий разрешённый цикл зачисляет $25 один раз.",
+      "status": "passed",
+      "steps": [
+        "shop-api",
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "AC11",
+      "title": "Подлинность, расхождения и доступ",
+      "settings": "Вебхуки с граничными временами ±300 и ±301 с, два владельца.",
+      "expected": "Неверная подпись и просрочка отклонены. Свежая доставка зачисляет. Расхождения и конфликт финальных статусов диагностированы без лишних движений. Изменённые байты дают 409, чужие данные недоступны, подмена цены даёт 400.",
+      "status": "passed",
+      "steps": [
+        "shop-api",
+        "shop-transactions",
+        "topups",
+        "payment-api",
+        "payments",
+        "buyer-ui"
+      ]
+    },
+    {
+      "id": "AC14",
+      "title": "Повтор создания платежа после потери ответа",
+      "settings": "Независимые прогоны, $100, автоматика выключена.",
+      "expected": "Параллельные повторы дают одну попытку и один платёж, изменённые параметры конфликтуют. Новый ключ проходит. Ранний вебхук даёт одно зачисление. После потери и ответа, и вебхука платёж без внешнего ID восстанавливается после рестарта.",
+      "status": "passed",
+      "steps": [
+        "operator",
+        "shop-transactions",
+        "topups",
+        "reconcile-storage",
+        "reconciliation",
+        "buyer-client",
+        "buyer-ui"
+      ]
+    },
+    {
+      "id": "AC15",
+      "title": "Повтор отказа после пополнения",
+      "settings": "$0 при первом запросе, затем +$100 и рестарт магазина.",
+      "expected": "В Chrome повтор использует исходный ключ. После рестарта исходный ключ возвращает сохранённый отказ, новый ключ списывает $80 ровно один раз.",
+      "status": "passed",
+      "steps": [
+        "payment-api",
+        "payment-storage",
+        "payments",
+        "buyer-client",
+        "buyer-ui"
+      ]
+    },
+    {
+      "id": "AC16",
+      "title": "Сбой на границе подтверждения доставки",
+      "settings": "Автоматика выключена, чистые данные и $100 на каждый сбой.",
+      "expected": "Ошибочный приём не подтверждён. Сохранённое событие переживает рестарт, откат не меняет баланс, потеря ответа COMMIT разрешается чтением. Мок сохраняет бюджет и срок, пересылает те же байты со свежей подписью. hold, drop и исчерпание не запускают новые доставки.",
+      "status": "passed",
+      "steps": [
+        "operator",
+        "shop-transactions",
+        "topups"
+      ]
+    },
+    {
+      "id": "AC17",
+      "title": "Старый платёж с поздним подтверждением",
+      "settings": "Старый платёж $100 без вебхука, автоматические циклы.",
+      "expected": "Два цикла authorized сохраняют pending и $0, следующий после подтверждения возвращает $100, далее новых движений нет.",
+      "status": "passed",
+      "steps": [
+        "reconciliation"
+      ]
+    },
+    {
+      "id": "AC18",
+      "title": "Частичная сверка и совпадение запусков",
+      "settings": "Пять платежей по $10, партии по 2, одно чтение за раз.",
+      "expected": "Три варианта сбоя дают счётчики 5/2/2/1/2, 5/2/0/3/2, 5/5/0/0/5. Возобновление приоритетно обходит todo по position и сохраняет старые движения. Ручной запуск присоединяется к автоматическому, итог $50.",
+      "status": "passed",
+      "steps": [
+        "reconcile-storage",
+        "reconcile-ops",
+        "reconciliation"
+      ]
+    }
+  ],
+  "passed": true
+}

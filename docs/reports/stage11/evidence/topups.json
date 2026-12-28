@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "AC02",
+      "passed": true,
+      "actual": "Ошибки суммы дали 422 без платежа, обе границы приняты. Отказ $12.34 сохранился, оплата отклонена",
+      "evidence": {
+        "balance_cents": 0,
+        "movements": 0,
+        "payments": {
+          "fcb44ed3-fd72-4be4-ad3e-90195f480b63": "e2a3c16b-f869-42f1-8438-0481624e1070",
+          "76895ae6-7348-48ff-a6eb-b1b4abdfd3f2": "42654d87-c103-44eb-b1d3-44c9031d7ded",
+          "37465ec0-eccd-485b-b62c-54e04cfcc90a": "8a852f87-4407-456a-a0d6-5e1bf2cf796d"
+        },
+        "rejected_payment_id": "8a852f87-4407-456a-a0d6-5e1bf2cf796d",
+        "rejected_cents": 1234
+      }
+    },
+    {
+      "id": "AC11",
+      "passed": true,
+      "actual": "Две ошибки 401, свежие доставки приняты. Четыре расхождения без денег, конфликты финала и байтов сохранили $100",
+      "evidence": {
+        "balance_cents": 10000,
+        "movements": 1,
+        "payments": {
+          "8912f0e8-d0a9-4edf-9ba7-015fcaefad1c": "bf00eff8-f6af-4a39-a6c8-1dc5b1039776",
+          "eb9e3da8-2c63-4a1a-a694-8c976b686be8": "2611009c-62ef-44f3-b53e-94c680114d48",
+          "d1edb318-c2fb-4629-89c1-bc4db904e577": "2c567cc0-6346-4765-8ee5-bd00d9443f86",
+          "d37452d3-f207-4906-aa60-9a8eba6415fe": "f291e22a-5c7f-4d57-9491-e19c34258d0f",
+          "2662036c-286b-4950-b376-a0b1978f357d": "8a2819fb-d13e-4c3e-9210-7178914aeecb",
+          "35727e3f-9212-48cc-8c56-3217670b5717": "2cdee1e6-0e35-4030-a516-2d281b47efd5",
+          "9e41f7a0-74d7-4879-b077-6a99726046db": "528e3aab-084f-4330-8761-414939b5b417",
+          "f459c351-3b34-4463-9bbd-0cc3a8a4a350": "b9f3d62a-d0d0-4f14-a6ab-c885f3423680"
+        },
+        "rejections": {
+          "invalid_signature": "f12c4dad-2efb-4262-9d3d-7f3d0ca3ae79",
+          "stale_delivery": "31293c3b-08e3-4d4d-8143-6044713bc8af"
+        },
+        "issues": {
+          "0e0fd69f-5a4e-4503-ba9b-292577625e15": "unknown_topup",
+          "e9bda45d-508b-46f2-98ff-8b34e5645a7d": "owner_mismatch",
+          "8e301602-90e2-4e71-b567-bf180fa43b8f": "currency_mismatch",
+          "1c7d9743-0bf9-464a-993f-3266d684af35": "amount_mismatch",
+          "fb1581e2-83c4-4df0-8383-41ccc3c57f30": "final_state_conflict",
+          "225c3f77-2902-4bd1-bdd4-a21c04d92a0f": "event_conflict"
+        }
+      }
+    },
+    {
+      "id": "AC14",
+      "passed": true,
+      "actual": "Два повтора нашли один платёж, новый ключ довёл баланс до $200. Отдельно ранний вебхук дал $100",
+      "evidence": {
+        "balance_cents": 10000,
+        "movements": 1,
+        "payments": {
+          "983eff92-87ec-4080-809d-71c32e11c72f": "bdc1f101-d5b9-4628-a806-54a7dc99f142",
+          "8ef66d04-b47a-483e-a182-9101dd67e946": "1844af15-067f-4c8e-ae30-cfaec2503ee9",
+          "869de71f-ca61-4dc9-90a3-66729c3979cf": "28e9e4ef-0b2f-4f3e-b5cd-49b5610d59fb",
+          "3be5956f-f9d1-4ae8-a182-e2d26b6b20a6": "7c06561a-c5e9-481e-81da-59a9fc43c629"
+        },
+        "retried_payment_id": "bdc1f101-d5b9-4628-a806-54a7dc99f142",
+        "new_key_balance_cents": 20000,
+        "early_payment_id": "7c06561a-c5e9-481e-81da-59a9fc43c629"
+      }
+    },
+    {
+      "id": "AC16",
+      "passed": true,
+      "actual": "После 503, остановки после 202, отката и перезапуска мока в каждом прогоне одно зачисление $100 без сверки",
+      "evidence": {
+        "balance_cents": 10000,
+        "movements": 1,
+        "payments": {
+          "3cb4bbd5-be4a-4142-903d-5ae5f3f5c550": "6f86c542-5fc4-4e10-9317-ff4085a30653",
+          "1d278853-c195-4d22-a78c-f67b8a64a3a4": "67e7925a-4cde-434f-a5c2-d1460c611ca3",
+          "754a30ba-9c4e-4b36-8605-9a78324b6ddc": "e5b2c692-2ff1-40a8-b508-388b5e29f2f5",
+          "6f0a6c1d-b166-48c9-961d-c71de6fbaafc": "4dd1ba70-abf1-4e66-8c4a-184a86236d61"
+        },
+        "restarted_mock_event_id": "b8620471-a8cd-459c-854a-cca01077119f",
+        "delivery_attempts": 2
+      }
+    }
+  ]
+}

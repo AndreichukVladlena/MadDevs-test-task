@@ -1,0 +1,132 @@
+{
+  "id": "shop-api",
+  "status": "passed",
+  "settings": "HTTP-мультиплексор, клиент мока, роль shop_app и второй владелец.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-shop-api.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/shop-api.json",
+  "diagnostics": [],
+  "checks": {
+    "AC02": {
+      "required": [
+        "TestAmount",
+        "TestCreateValidation",
+        "TestCreatePassesCurrencyAndMapsCommandErrors",
+        "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+      ],
+      "observed": [
+        "TestAmount",
+        "TestCreateValidation",
+        "TestCreatePassesCurrencyAndMapsCommandErrors",
+        "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestAmount · TestCreateValidation · TestCreatePassesCurrencyAndMapsCommandErrors · TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded"
+    },
+    "AC10": {
+      "required": [
+        "TestTimeoutIncludesResponseBody",
+        "TestHTTPErrorAndBackoff"
+      ],
+      "observed": [
+        "TestTimeoutIncludesResponseBody",
+        "TestHTTPErrorAndBackoff"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestTimeoutIncludesResponseBody · TestHTTPErrorAndBackoff"
+    },
+    "AC11": {
+      "required": [
+        "TestShopPostgresRead",
+        "TestBuyerAccessAndRouting",
+        "TestInvalidWebhook",
+        "TestWebhookFreshnessAndOriginalBytes",
+        "TestWebhookFreshnessAndOriginalBytes/-301",
+        "TestWebhookFreshnessAndOriginalBytes/-300",
+        "TestWebhookFreshnessAndOriginalBytes/0",
+        "TestWebhookFreshnessAndOriginalBytes/300",
+        "TestWebhookFreshnessAndOriginalBytes/301"
+      ],
+      "observed": [
+        "TestShopPostgresRead",
+        "TestBuyerAccessAndRouting",
+        "TestInvalidWebhook",
+        "TestWebhookFreshnessAndOriginalBytes",
+        "TestWebhookFreshnessAndOriginalBytes/-301",
+        "TestWebhookFreshnessAndOriginalBytes/-300",
+        "TestWebhookFreshnessAndOriginalBytes/0",
+        "TestWebhookFreshnessAndOriginalBytes/300",
+        "TestWebhookFreshnessAndOriginalBytes/301"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestShopPostgresRead · TestBuyerAccessAndRouting · TestInvalidWebhook · TestWebhookFreshnessAndOriginalBytes · TestWebhookFreshnessAndOriginalBytes/-301 · TestWebhookFreshnessAndOriginalBytes/-300 · TestWebhookFreshnessAndOriginalBytes/0 · TestWebhookFreshnessAndOriginalBytes/300 · TestWebhookFreshnessAndOriginalBytes/301"
+    }
+  },
+  "started_at": "2026-12-28T09:56:08.908223+00:00",
+  "finished_at": "2026-12-28T09:56:48.236911+00:00",
+  "seconds": 39.329,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestBuyerAccessAndRouting": [
+        "PASS"
+      ],
+      "TestAmount": [
+        "PASS"
+      ],
+      "TestCreateValidation": [
+        "PASS"
+      ],
+      "TestCreatePassesCurrencyAndMapsCommandErrors": [
+        "PASS"
+      ],
+      "TestCreatePassesCurrencyAndMapsCommandErrors/balance_limit_exceeded": [
+        "PASS"
+      ],
+      "TestShopPostgresRead": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes/-301": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes/-300": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes/0": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes/300": [
+        "PASS"
+      ],
+      "TestWebhookFreshnessAndOriginalBytes/301": [
+        "PASS"
+      ],
+      "TestInvalidWebhook": [
+        "PASS"
+      ],
+      "TestTimeoutIncludesResponseBody": [
+        "PASS"
+      ],
+      "TestHTTPErrorAndBackoff": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 121,
+      "skip": 3
+    }
+  }
+}

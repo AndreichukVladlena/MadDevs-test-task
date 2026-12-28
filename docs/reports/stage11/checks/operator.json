@@ -1,0 +1,91 @@
+{
+  "id": "operator",
+  "status": "passed",
+  "settings": "Роль mock_app, отдельная БД, оператор и очередь доставки.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-operator.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/operator.json",
+  "diagnostics": [],
+  "checks": {
+    "AC03": {
+      "required": [
+        "TestLookup"
+      ],
+      "observed": [
+        "TestLookup"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestLookup"
+    },
+    "AC14": {
+      "required": [
+        "TestPayment"
+      ],
+      "observed": [
+        "TestPayment"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestPayment"
+    },
+    "AC16": {
+      "required": [
+        "TestDeliver",
+        "TestFailedDeliveries",
+        "TestExplicitRetry",
+        "TestRestart",
+        "TestInterruptedRequest"
+      ],
+      "observed": [
+        "TestDeliver",
+        "TestFailedDeliveries",
+        "TestExplicitRetry",
+        "TestRestart",
+        "TestInterruptedRequest"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestDeliver · TestFailedDeliveries · TestExplicitRetry · TestRestart · TestInterruptedRequest"
+    }
+  },
+  "started_at": "2026-12-28T09:55:17.596527+00:00",
+  "finished_at": "2026-12-28T09:56:08.905058+00:00",
+  "seconds": 51.309,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestExplicitRetry": [
+        "PASS"
+      ],
+      "TestFailedDeliveries": [
+        "PASS"
+      ],
+      "TestPayment": [
+        "PASS"
+      ],
+      "TestLookup": [
+        "PASS"
+      ],
+      "TestDeliver": [
+        "PASS"
+      ],
+      "TestRestart": [
+        "PASS"
+      ],
+      "TestInterruptedRequest": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 59
+    }
+  }
+}

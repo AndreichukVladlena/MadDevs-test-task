@@ -1,0 +1,54 @@
+{
+  "id": "reconcile-ops",
+  "status": "passed",
+  "settings": "HTTP-маршруты диагностики и история запусков PostgreSQL.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-reconcile-ops.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/reconcile-ops.json",
+  "diagnostics": [],
+  "checks": {
+    "AC03": {
+      "required": [
+        "TestOpsPostgresAC18"
+      ],
+      "observed": [
+        "TestOpsPostgresAC18"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestOpsPostgresAC18"
+    },
+    "AC18": {
+      "required": [
+        "TestOpsPostgresAC18"
+      ],
+      "observed": [
+        "TestOpsPostgresAC18"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestOpsPostgresAC18"
+    }
+  },
+  "started_at": "2026-12-28T09:59:09.440255+00:00",
+  "finished_at": "2026-12-28T09:59:37.676061+00:00",
+  "seconds": 28.236,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestOpsPostgresAC18": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 14
+    }
+  }
+}

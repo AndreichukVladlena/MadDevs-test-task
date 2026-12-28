@@ -1,0 +1,102 @@
+{
+  "id": "reconcile-storage",
+  "status": "passed",
+  "settings": "PostgreSQL, чистые данные на каждый тест хранилища.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-reconcile-storage.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/reconcile-storage.json",
+  "diagnostics": [],
+  "checks": {
+    "AC04": {
+      "required": [
+        "TestReconcileStorageWebhook"
+      ],
+      "observed": [
+        "TestReconcileStorageWebhook"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestReconcileStorageWebhook"
+    },
+    "AC07": {
+      "required": [
+        "TestReconcileStorageWebhook"
+      ],
+      "observed": [
+        "TestReconcileStorageWebhook"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestReconcileStorageWebhook"
+    },
+    "AC14": {
+      "required": [
+        "TestReconcileStorageAbsent"
+      ],
+      "observed": [
+        "TestReconcileStorageAbsent"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestReconcileStorageAbsent"
+    },
+    "AC18": {
+      "required": [
+        "TestReconcileStorageAC18Exhausted",
+        "TestReconcileStorageAC18FirstBatch",
+        "TestReconcileStorageAC18LastCommit",
+        "TestReconcileStorageOrder",
+        "TestReconcileStorageJoin"
+      ],
+      "observed": [
+        "TestReconcileStorageAC18Exhausted",
+        "TestReconcileStorageAC18FirstBatch",
+        "TestReconcileStorageAC18LastCommit",
+        "TestReconcileStorageOrder",
+        "TestReconcileStorageJoin"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestReconcileStorageAC18Exhausted · TestReconcileStorageAC18FirstBatch · TestReconcileStorageAC18LastCommit · TestReconcileStorageOrder · TestReconcileStorageJoin"
+    }
+  },
+  "started_at": "2026-12-28T09:58:38.307385+00:00",
+  "finished_at": "2026-12-28T09:59:09.433697+00:00",
+  "seconds": 31.127,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestReconcileStorageWebhook": [
+        "PASS"
+      ],
+      "TestReconcileStorageAbsent": [
+        "PASS"
+      ],
+      "TestReconcileStorageAC18Exhausted": [
+        "PASS"
+      ],
+      "TestReconcileStorageAC18FirstBatch": [
+        "PASS"
+      ],
+      "TestReconcileStorageAC18LastCommit": [
+        "PASS"
+      ],
+      "TestReconcileStorageJoin": [
+        "PASS"
+      ],
+      "TestReconcileStorageOrder": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 14
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "load-analysis",
+  "status": "passed",
+  "settings": "Фикстуры измерений и проверки источников без Docker.",
+  "timeout_seconds": 60,
+  "command": [
+    "python3",
+    "-B",
+    "scripts/load_analysis_test.py"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/load-analysis.json",
+  "diagnostics": [],
+  "checks": {
+    "AC09": {
+      "required": [
+        "модульные тесты расчётов"
+      ],
+      "observed": [
+        "модульные тесты расчётов"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "модульные тесты расчётов"
+    }
+  },
+  "started_at": "2026-12-28T10:07:20.308186+00:00",
+  "finished_at": "2026-12-28T10:07:20.400190+00:00",
+  "seconds": 0.092,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "tests": 10
+  }
+}

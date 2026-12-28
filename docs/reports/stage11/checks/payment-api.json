@@ -1,0 +1,54 @@
+{
+  "id": "payment-api",
+  "status": "passed",
+  "settings": "HTTP, PostgreSQL, проверка владения, ответов и сохранённых попыток.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-payment-api.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/payment-api.json",
+  "diagnostics": [],
+  "checks": {
+    "AC11": {
+      "required": [
+        "TestOrderPaymentPostgresHTTP"
+      ],
+      "observed": [
+        "TestOrderPaymentPostgresHTTP"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestOrderPaymentPostgresHTTP"
+    },
+    "AC15": {
+      "required": [
+        "TestOrderPaymentPostgresHTTP"
+      ],
+      "observed": [
+        "TestOrderPaymentPostgresHTTP"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestOrderPaymentPostgresHTTP"
+    }
+  },
+  "started_at": "2026-12-28T10:05:17.122019+00:00",
+  "finished_at": "2026-12-28T10:05:45.798597+00:00",
+  "seconds": 28.676,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestOrderPaymentPostgresHTTP": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 2
+    }
+  }
+}

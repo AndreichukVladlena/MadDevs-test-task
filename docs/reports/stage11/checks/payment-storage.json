@@ -1,0 +1,90 @@
+{
+  "id": "payment-storage",
+  "status": "passed",
+  "settings": "PostgreSQL, барьеры и триггер сбоя записи статуса.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-payment-storage.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/payment-storage.json",
+  "diagnostics": [],
+  "checks": {
+    "AC06": {
+      "required": [
+        "TestPaymentStorageDifferentOrders"
+      ],
+      "observed": [
+        "TestPaymentStorageDifferentOrders"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestPaymentStorageDifferentOrders"
+    },
+    "AC08": {
+      "required": [
+        "TestPaymentStorageSameOrder",
+        "TestPaymentStorageSameKey",
+        "TestPaymentStorageRollback",
+        "TestPaymentStorageLostResponses",
+        "TestPaymentAfterRestart"
+      ],
+      "observed": [
+        "TestPaymentStorageSameOrder",
+        "TestPaymentStorageSameKey",
+        "TestPaymentStorageRollback",
+        "TestPaymentStorageLostResponses",
+        "TestPaymentAfterRestart"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestPaymentStorageSameOrder · TestPaymentStorageSameKey · TestPaymentStorageRollback · TestPaymentStorageLostResponses · TestPaymentAfterRestart"
+    },
+    "AC15": {
+      "required": [
+        "TestPaymentStorageLostResponses",
+        "TestPaymentAfterRestart"
+      ],
+      "observed": [
+        "TestPaymentStorageLostResponses",
+        "TestPaymentAfterRestart"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestPaymentStorageLostResponses · TestPaymentAfterRestart"
+    }
+  },
+  "started_at": "2026-12-28T10:05:45.802550+00:00",
+  "finished_at": "2026-12-28T10:06:14.158987+00:00",
+  "seconds": 28.357,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestPaymentStorageRollback": [
+        "PASS"
+      ],
+      "TestPaymentStorageLostResponses": [
+        "PASS"
+      ],
+      "TestPaymentStorageSameOrder": [
+        "PASS"
+      ],
+      "TestPaymentStorageDifferentOrders": [
+        "PASS"
+      ],
+      "TestPaymentStorageSameKey": [
+        "PASS"
+      ],
+      "TestPaymentAfterRestart": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 7
+    }
+  }
+}

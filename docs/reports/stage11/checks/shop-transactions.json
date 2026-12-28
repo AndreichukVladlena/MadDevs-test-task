@@ -1,0 +1,116 @@
+{
+  "id": "shop-transactions",
+  "status": "passed",
+  "settings": "Транзакции магазина с PostgreSQL, роль shop_app.",
+  "timeout_seconds": 900,
+  "command": [
+    "sh",
+    "scripts/test-shop-transactions.sh"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/shop-transactions.json",
+  "diagnostics": [],
+  "checks": {
+    "AC02": {
+      "required": [
+        "TestPendingLimit",
+        "TestFinalAndLateEvents"
+      ],
+      "observed": [
+        "TestPendingLimit",
+        "TestFinalAndLateEvents"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestPendingLimit · TestFinalAndLateEvents"
+    },
+    "AC11": {
+      "required": [
+        "TestUnknownLink",
+        "TestConflictingPaymentAcrossOwners",
+        "TestIssuesCheckedIndividually"
+      ],
+      "observed": [
+        "TestUnknownLink",
+        "TestConflictingPaymentAcrossOwners",
+        "TestIssuesCheckedIndividually"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestUnknownLink · TestConflictingPaymentAcrossOwners · TestIssuesCheckedIndividually"
+    },
+    "AC14": {
+      "required": [
+        "TestLostResponseParallelRetry",
+        "TestEarlyWebhook"
+      ],
+      "observed": [
+        "TestLostResponseParallelRetry",
+        "TestEarlyWebhook"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestLostResponseParallelRetry · TestEarlyWebhook"
+    },
+    "AC16": {
+      "required": [
+        "TestAcceptFailureAndRestart",
+        "TestRollbackAndRetries",
+        "TestLostCommitAcknowledgements"
+      ],
+      "observed": [
+        "TestAcceptFailureAndRestart",
+        "TestRollbackAndRetries",
+        "TestLostCommitAcknowledgements"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "TestAcceptFailureAndRestart · TestRollbackAndRetries · TestLostCommitAcknowledgements"
+    }
+  },
+  "started_at": "2026-12-28T09:56:48.241052+00:00",
+  "finished_at": "2026-12-28T09:57:15.681907+00:00",
+  "seconds": 27.441,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "required_tests": {
+      "TestConflictingPaymentAcrossOwners": [
+        "PASS"
+      ],
+      "TestAcceptFailureAndRestart": [
+        "PASS"
+      ],
+      "TestLostCommitAcknowledgements": [
+        "PASS"
+      ],
+      "TestRollbackAndRetries": [
+        "PASS"
+      ],
+      "TestEarlyWebhook": [
+        "PASS"
+      ],
+      "TestFinalAndLateEvents": [
+        "PASS"
+      ],
+      "TestLostResponseParallelRetry": [
+        "PASS"
+      ],
+      "TestPendingLimit": [
+        "PASS"
+      ],
+      "TestIssuesCheckedIndividually": [
+        "PASS"
+      ],
+      "TestUnknownLink": [
+        "PASS"
+      ]
+    },
+    "test_lines": {
+      "pass": 23,
+      "skip": 21
+    }
+  }
+}

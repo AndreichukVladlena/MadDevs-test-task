@@ -1,0 +1,51 @@
+{
+  "id": "latency",
+  "status": "passed",
+  "settings": "Прогрев make smoke, автоматика выключена. Замеры от получения вебхука по часам процесса shop.",
+  "timeout_seconds": 900,
+  "command": [
+    "python3",
+    "-B",
+    "scripts/test-latency.py"
+  ],
+  "env": {},
+  "artifact": null,
+  "artifact_available": false,
+  "reference": "checks/latency.json",
+  "diagnostics": [],
+  "checks": {
+    "AC01": {
+      "required": [
+        "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD",
+        "замеры AC01"
+      ],
+      "observed": [
+        "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD",
+        "замеры AC01"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD · замеры AC01"
+    }
+  },
+  "started_at": "2026-12-28T10:07:20.402832+00:00",
+  "finished_at": "2026-12-28T10:07:36.117566+00:00",
+  "seconds": 15.715,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "control_lines": [
+      "OK без сверки, +100 USD, оплачен один заказ за 80 USD, остаток 20 USD"
+    ],
+    "payment_ids": [
+      "620ab08c-07ab-42f3-b3d0-682e71c06b46"
+    ],
+    "measurement": {
+      "event_id": "e9d49711-e1b2-46d4-8624-acf600b81228",
+      "http_status": 202,
+      "ack_ms": 1.193458,
+      "funds_ms": 5.171375,
+      "funds_target_ms": 2000
+    }
+  }
+}

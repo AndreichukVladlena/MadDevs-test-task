@@ -1,0 +1,471 @@
+{
+  "id": "reconciliation",
+  "status": "passed",
+  "settings": "Ручные и автоматические циклы, изолированные данные, контролируемые сбои, ожидание результата с дедлайном.",
+  "timeout_seconds": 900,
+  "command": [
+    "python3",
+    "-B",
+    "scripts/test-reconciliation.py"
+  ],
+  "env": {
+    "AC_EVIDENCE_FILE": "$OUTPUT_DIR/evidence/reconciliation.json"
+  },
+  "artifact": "evidence/reconciliation.json",
+  "artifact_available": true,
+  "reference": "checks/reconciliation.json",
+  "diagnostics": [],
+  "checks": {
+    "AC03": {
+      "required": [
+        "AC03"
+      ],
+      "observed": [
+        "AC03"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Из двух платежей по $50 восстановлен только второй, после дублей и повтора $100"
+    },
+    "AC04": {
+      "required": [
+        "AC04"
+      ],
+      "observed": [
+        "AC04"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Таймер восстановил $100. Поздняя доставка и два дубля сохранили движение, UPDATE и DELETE запрещены"
+    },
+    "AC05": {
+      "required": [
+        "AC05"
+      ],
+      "observed": [
+        "AC05"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Одна неудачная доставка, первый старт восстановил $100, второй не добавил движений"
+    },
+    "AC07": {
+      "required": [
+        "AC07"
+      ],
+      "observed": [
+        "AC07"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "4 гонки с двумя ожидающими транзакциями, после обоих повторов по одному зачислению $100"
+    },
+    "AC10": {
+      "required": [
+        "AC10"
+      ],
+      "observed": [
+        "AC10"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Из 51 платежа один долго ожидающий. 6 таймаутов, до двух запросов, затем +$25. Retry-After соблюдён"
+    },
+    "AC14": {
+      "required": [
+        "AC14"
+      ],
+      "observed": [
+        "AC14"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "При потере ответа и вебхука после рестарта без внешнего ID ручная сверка восстановила $100"
+    },
+    "AC17": {
+      "required": [
+        "AC17"
+      ],
+      "observed": [
+        "AC17"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Платёж двухдневной давности остался pending два цикла, зачислен на третьем, на четвёртом $100"
+    },
+    "AC18": {
+      "required": [
+        "AC18"
+      ],
+      "observed": [
+        "AC18"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "Три сбоя дали 2+3, 2+3 и 5+0 восстановлений, совмещённый запуск один. Везде $50"
+    }
+  },
+  "started_at": "2026-12-28T09:59:37.678751+00:00",
+  "finished_at": "2026-12-28T10:05:17.118730+00:00",
+  "seconds": 339.412,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "cases": {
+      "AC03": {
+        "passed": true,
+        "actual": "Из двух платежей по $50 восстановлен только второй, после дублей и повтора $100",
+        "evidence": {
+          "balance_cents": 10000,
+          "movements": 2,
+          "payments": {
+            "f8e54422-e0f7-4684-baad-0f49ca43b440": "7d6f55ba-b4f0-4dbd-8205-027c258cf286",
+            "24bab33e-b40b-4c6d-96e5-3e9bd0a50e13": "dce87cc8-543e-4ed4-a15a-e5fb038e01dc"
+          },
+          "run_ids": [
+            "0499be9d-8166-47af-81df-9327ea4e82e0",
+            "a89ad190-859c-4cce-8e6a-f97fb57f5132"
+          ],
+          "recovered_payment_id": "dce87cc8-543e-4ed4-a15a-e5fb038e01dc",
+          "run_id": "0499be9d-8166-47af-81df-9327ea4e82e0"
+        }
+      },
+      "AC04": {
+        "passed": true,
+        "actual": "Таймер восстановил $100. Поздняя доставка и два дубля сохранили движение, UPDATE и DELETE запрещены",
+        "evidence": {
+          "balance_cents": 10000,
+          "movements": 1,
+          "run_ids": [
+            "db9f20c9-4905-4256-abcf-d1a3dff0081c",
+            "e650887a-5f44-40ed-8511-a8a15b417817"
+          ],
+          "payments": {
+            "75ba8042-00e2-4037-9571-77718ed2027a": "27f5f629-0477-423f-a2d4-6a09ab722a97"
+          },
+          "event_id": "f13a7ea1-d7c2-4d1e-b483-06c8a8f0bf69",
+          "copy_event_id": "316495ec-7585-472a-9a37-5abe3f7f497f",
+          "denied_ledger_changes": [
+            "UPDATE",
+            "DELETE"
+          ],
+          "movement": {
+            "movement_id": "a29c5844-56db-4904-a4a7-6d4483828ba4",
+            "amount_cents": "10000",
+            "source": "reconciliation",
+            "occurred_at": "2026-12-28T10:00:14.623423Z",
+            "payment_id": "27f5f629-0477-423f-a2d4-6a09ab722a97",
+            "run_id": "e650887a-5f44-40ed-8511-a8a15b417817"
+          }
+        }
+      },
+      "AC05": {
+        "passed": true,
+        "actual": "Одна неудачная доставка, первый старт восстановил $100, второй не добавил движений",
+        "evidence": {
+          "balance_cents": 10000,
+          "movements": 1,
+          "payments": {
+            "7cd07a68-93ae-404d-b568-51ac50a6141f": "d54a4fdb-1df1-4dfc-bb25-df77e5b56711"
+          },
+          "run_ids": [
+            "aa2ef9f4-da26-4aea-91fb-adc739616655",
+            "59287dfc-0cb3-4b9b-807f-a26d58731437"
+          ],
+          "event_id": "21363816-ad5b-44ef-856b-2799120a2ee5",
+          "delivery_attempts": 1
+        }
+      },
+      "AC07": {
+        "passed": true,
+        "actual": "4 гонки с двумя ожидающими транзакциями, после обоих повторов по одному зачислению $100",
+        "evidence": {
+          "races": [
+            {
+              "payment_id": "026780df-11c5-4991-bef3-589ab7378ecf",
+              "run_id": "d60830aa-5dcb-485b-b819-7e2f96d5c40b",
+              "source": "webhook",
+              "waiting_transactions": 2
+            },
+            {
+              "payment_id": "801fb3cd-3945-4180-9940-668b2f7eebaa",
+              "run_id": "af376cf7-8a9c-449b-ac88-18486442b538",
+              "source": "reconciliation",
+              "waiting_transactions": 2
+            },
+            {
+              "payment_id": "db27377a-ca7f-48aa-a0b9-1228bb3c9aef",
+              "run_id": "d459cf94-75fc-43c3-af32-59526b24a98d",
+              "source": "reconciliation",
+              "waiting_transactions": 2
+            },
+            {
+              "payment_id": "051b8ebb-30d2-43f2-bde2-5f5e32822220",
+              "run_id": "fcdba6b8-598f-44ba-b4ba-90456dc34ff6",
+              "source": "webhook",
+              "waiting_transactions": 2
+            }
+          ],
+          "balance_cents": 10000,
+          "movements": 1,
+          "payments": {
+            "57f0659f-d371-4f2e-9fb6-57d1b9bd06d8": "026780df-11c5-4991-bef3-589ab7378ecf",
+            "b4c7cceb-08e5-4067-bb0c-357d19caecb8": "801fb3cd-3945-4180-9940-668b2f7eebaa",
+            "141f307b-af5c-4dae-9dbe-b010fe867457": "db27377a-ca7f-48aa-a0b9-1228bb3c9aef",
+            "3fe55766-29a0-4ea4-afca-f2a7dae6ed90": "051b8ebb-30d2-43f2-bde2-5f5e32822220"
+          },
+          "run_ids": [
+            "d60830aa-5dcb-485b-b819-7e2f96d5c40b",
+            "9c58bada-92b4-467e-b853-74a7f660a29c",
+            "af376cf7-8a9c-449b-ac88-18486442b538",
+            "62c9fef3-e02d-411f-b283-1f55159d3e6f",
+            "d459cf94-75fc-43c3-af32-59526b24a98d",
+            "cd991a8f-50b4-42e1-b660-48c3a7e3854c",
+            "fcdba6b8-598f-44ba-b4ba-90456dc34ff6",
+            "8bf6cd9d-432e-4eae-95dd-523da674bc53"
+          ]
+        }
+      },
+      "AC10": {
+        "passed": true,
+        "actual": "Из 51 платежа один долго ожидающий. 6 таймаутов, до двух запросов, затем +$25. Retry-After соблюдён",
+        "evidence": {
+          "balance_cents": 2500,
+          "movements": 1,
+          "payments": {
+            "cecafdfb-8ed2-47ac-b64f-a6dec86684d0": "37500971-0e79-469e-a4d7-d470536ef1b9",
+            "0e7f500a-f364-411e-94e8-0576c98661e3": "c8cfd975-a64c-471d-b87c-380633a19bf8",
+            "4667dde6-1017-4d3e-a213-1c00cbe8cc5f": "5d3e94f4-b4b2-4c62-92cb-f363601b2813",
+            "5c232e12-217e-4532-a45e-57c5ca8d9a02": "8889c0f8-ef5c-4f2d-a7d2-ebafbc0cf0c3",
+            "f3782568-59e3-4e44-8299-b5cdfd5ac7e4": "38af47b9-cadd-4475-9869-bb40e6789fbe",
+            "fef06da7-fef3-4c82-8fc6-9f82910d33db": "382ca351-cefb-4668-88ca-e0ac6ff0784c",
+            "9378d0ed-574c-44c9-a71a-98eeceb8250f": "89a1009e-83bb-406e-9f25-a670181cdbbe",
+            "4821c527-d1ba-4bc5-a9ae-c5de3f4aecb9": "7754e47a-8c96-4e07-95d3-30e6635065dd",
+            "116bb6cd-2bab-4e3f-887e-96e5cca0e90a": "5a6d595d-1ca7-409c-a91d-b5ffe0d730b7",
+            "b5a7d19e-8897-4ed2-b1a3-cd21a9422076": "a3f8f0f5-3f10-4bb3-b06c-fd5e95e1d0d6",
+            "37cd0be3-cbe6-470d-9c36-4f66b1ac58b6": "bea0c08f-5cd7-4fe9-b141-7213d5e92c95",
+            "b61bfb3b-6c49-46b0-bd21-904490715608": "4290ebae-b7dd-4e27-bbf5-8251501dcc89",
+            "b14f6024-3a71-40e7-940d-356f64ff08f3": "5e9f076d-a5dd-4562-baed-3dd73db9c391",
+            "ecaec008-9d11-4d86-b80f-129fb5bb9cfb": "7c0e9f65-3a2a-4274-9943-b618d4cc93ac",
+            "12345af1-378b-419e-bc68-2d66f0dee96d": "e375e9b1-f9ff-4e75-8842-e0f8ca8d75e7",
+            "fc553bf8-7c2c-48e4-baaa-d1a6788ba290": "2b8b0135-2911-4c23-ae87-bab6a3aa0775",
+            "de9beeea-20c3-403b-ab90-c65a1a65e3f6": "38e1f4ed-ce97-4437-8d76-38d26d5a347d",
+            "624c0139-0fbd-429f-b62c-7d9106bdacd2": "1c7fc196-da78-4ee1-a6f6-b3ffc72f312e",
+            "ccaf855d-dc4f-4c5d-bc0a-f333774f094b": "1487ff3e-6bef-4213-b2ea-c22947debd07",
+            "f22d1cca-d1cf-4490-adfc-47cc57222a2a": "95089f0c-01d0-4055-9d0d-ea72aa32f183",
+            "30beb5ca-545f-48a4-a32d-6e5cf00d9c31": "583c376c-5d51-42c9-9bca-b9a272e42da4",
+            "3e01c08b-df81-48ad-a5d3-db4ef0e21a4c": "10bbb1c8-fa5e-4f00-91ae-0bab48d1135d",
+            "6dcf9dec-328d-480c-8a0b-370aec6adfe1": "5be5f602-0e25-4777-86b2-399d7a1af44a",
+            "69237f98-ebe2-46d5-90fe-5d8b60836214": "3908e866-5736-4bb0-88e1-4ccac2517ce1",
+            "fe5881e5-ff66-40ec-a4f4-4ba6ed59be61": "d8b572b0-97e1-46aa-8f31-09cf08cd561d",
+            "7d1ca9b7-a65e-4233-9eb6-ca2a1458ff29": "d50af3e2-3819-4d4f-976b-6089ad62563a",
+            "60faebb5-572f-457c-a694-a8c4aab742d2": "91917eba-661a-4056-8576-694fece98b6d",
+            "f521a5d8-86a3-4a7b-8edf-68756b6456fc": "6225b163-0242-411d-8441-1233924e963e",
+            "a93d3a36-7884-42c8-9175-577ed178f509": "a2ce8e5b-cb8c-4e6a-b1e5-b22c2436d1ce",
+            "eae76bf8-cccd-47f2-aaae-741fc711922d": "09daae93-3079-4a3a-a5fc-7b9654ed169a",
+            "b65cda06-a7a1-48ac-aac5-a35fe868120a": "cf542670-f1b0-4e9b-acea-2719e93f8787",
+            "8a0c914c-e750-4d05-bd8c-039e36dd3890": "8f6a13b6-53da-4c1c-87fa-e24e60f66e11",
+            "9cd66e25-e79d-4003-8b99-e08c04ee8a4f": "461ec52d-d245-46ac-945a-de4750f98f64",
+            "34f8c373-75d3-46bd-9dc5-4c54eb66962b": "5559bd71-743f-4809-a500-acddaf7607dc",
+            "b5749765-570c-4d88-928d-a5e5d6ed7aac": "f4ae2ab4-45f0-494a-af18-e7f632972209",
+            "c33b5675-bada-4f7d-b726-24f17c8dc646": "19f0bdb6-2632-48f1-b3e2-e6e53642e587",
+            "421a4b03-369f-4ee6-a845-51d03e589225": "12595f4f-3359-4a5d-9a65-2b53ea73946b",
+            "2e32e86e-319d-4844-b18d-3b4a3142bb9c": "2edb399a-4519-4299-b90a-e1ea8bcde1ef",
+            "68128513-eaeb-4c7a-a412-1691cd904d4b": "9fd5fb50-2d07-494f-85d0-17bcb3da1129",
+            "703db139-6f38-4be4-a313-35219ba8c6e4": "fe873bff-4c32-4348-af94-8595db610593",
+            "08038601-599a-4506-8af6-0c79f846c94b": "c13a17aa-823c-4aae-9457-b7fb68040345",
+            "1c70f418-6f96-4beb-99d5-b7fc3d61c5f2": "7589a3c0-166c-4ce6-9912-6bcb0c83c856",
+            "1cbbc37c-6e99-4a55-b2df-1b98524d1d76": "1473b325-f78e-4087-b16d-1ea4a1a87f78",
+            "0592da29-5679-4773-a9c7-d26eec9849f2": "82b79895-adac-4035-a1a7-49e343def0f9",
+            "ad373b26-2362-4b2c-9b5f-1056c4d3cf42": "43351a75-b0d2-4b27-aed9-bbff7836ea02",
+            "bda2ce04-d8c5-4872-bf03-4e022c98bb6c": "b5c2a715-7cdc-4b0c-aeb0-2007e6cd2dd9",
+            "35750a58-557e-480c-ae0e-628106147f03": "716727d0-43e3-4007-ac5a-70e5021cd220",
+            "f77755c6-c5ca-41fd-990c-5614a3d0a0db": "02e4100c-f88f-451a-8c76-4018858527c5",
+            "856be36f-bb1d-4d33-91e4-289c9b81af0b": "0ce6f03c-ee54-4486-91c8-01bbe6650737",
+            "8596fae6-f700-4d66-a744-bd805e3f4fb6": "ffee4cc0-7400-430f-af14-bc7445cdc02d",
+            "cddd0025-c8ef-4ac8-bd0f-4973e066869a": "8b03ca16-8c9a-4ebb-9e4d-50974a7a1419",
+            "a6a79d53-b1c2-4d65-b2cc-efa3ffa1b353": "46902a10-b4dd-40d3-a4ed-9bea023579b8"
+          },
+          "run_ids": [
+            "d29b2c39-1859-4c9a-83a0-046a7e6c90b7",
+            "49598525-a555-4d5e-8318-e018e03fdf85",
+            "a7f1b654-0f44-46a3-b11d-642b23970efb",
+            "758d477d-df38-417d-a651-5aec81487977",
+            "92f18eaf-9e61-4c68-9ffb-381d420d9ff4",
+            "a3e47ca6-61c0-4368-8e08-bdb4100e3b50"
+          ],
+          "long_pending": true,
+          "age_seconds": 172806,
+          "reason": "lookup_attempts_exhausted",
+          "attempts": [
+            {
+              "position": "26",
+              "attempt": "1",
+              "started_at": "2026-12-28T10:02:16.853Z",
+              "finished_at": "2026-12-28T10:02:17.855Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "208.585518ms",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            },
+            {
+              "position": "1",
+              "attempt": "1",
+              "started_at": "2026-12-28T10:02:16.853Z",
+              "finished_at": "2026-12-28T10:02:17.855Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "216.380182ms",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            },
+            {
+              "position": "26",
+              "attempt": "2",
+              "started_at": "2026-12-28T10:02:18.067Z",
+              "finished_at": "2026-12-28T10:02:19.070Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "407.543415ms",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            },
+            {
+              "position": "1",
+              "attempt": "2",
+              "started_at": "2026-12-28T10:02:18.072Z",
+              "finished_at": "2026-12-28T10:02:19.074Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "424.53632ms",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            },
+            {
+              "position": "26",
+              "attempt": "3",
+              "started_at": "2026-12-28T10:02:19.480Z",
+              "finished_at": "2026-12-28T10:02:20.482Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "0s",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            },
+            {
+              "position": "1",
+              "attempt": "3",
+              "started_at": "2026-12-28T10:02:19.499Z",
+              "finished_at": "2026-12-28T10:02:20.499Z",
+              "http_status": "0",
+              "reason": "request_timeout",
+              "retry_in": "0s",
+              "retry_after_at": "0001-01-01T00:00:00.000Z",
+              "max_in_flight": "2"
+            }
+          ]
+        }
+      },
+      "AC14": {
+        "passed": true,
+        "actual": "При потере ответа и вебхука после рестарта без внешнего ID ручная сверка восстановила $100",
+        "evidence": {
+          "balance_cents": 10000,
+          "movements": 1,
+          "payments": {
+            "b2f3f12a-a338-4b92-897a-e3c5c0b7bd3d": "6a639e93-8bdc-4613-ad51-d9556074dda6",
+            "0f1e9138-0d93-4d79-a609-699f4b836d4a": "90b27a72-d517-4311-b954-9bc032b845fb"
+          },
+          "run_ids": [
+            "eb26f38d-8c9c-4fd3-a665-f78b1da76893",
+            "57591fa3-3c91-4bfc-b685-42338fea4200",
+            "95c4ffef-ec42-46d7-a065-83fc4a3d9dbd",
+            "228cbc57-d565-4a25-be8a-e3f3a36e858b",
+            "ca3c32e3-634e-4b09-9bce-68310496aa04",
+            "a09b384e-4ede-44cd-93c3-629a3d4fdf0c"
+          ],
+          "lost_payment_id": "90b27a72-d517-4311-b954-9bc032b845fb"
+        }
+      },
+      "AC17": {
+        "passed": true,
+        "actual": "Платёж двухдневной давности остался pending два цикла, зачислен на третьем, на четвёртом $100",
+        "evidence": {
+          "balance_cents": 10000,
+          "movements": 1,
+          "payments": {
+            "3e2394b4-e3e9-48df-9531-6d928342aa26": "35f54a31-61cd-4812-9d60-5b22bde9275c"
+          },
+          "run_ids": [
+            "4694497e-37c6-4a76-bf80-6c2ab4ceb5e0",
+            "dca8025e-74be-4757-9750-a7e42a07c0ec",
+            "be8c37d5-ac73-4992-a005-307124b0af95",
+            "cf5c9ea5-994f-4fd2-9c7a-6bc647b58d24"
+          ]
+        }
+      },
+      "AC18": {
+        "passed": true,
+        "actual": "Три сбоя дали 2+3, 2+3 и 5+0 восстановлений, совмещённый запуск один. Везде $50",
+        "evidence": {
+          "balance_cents": 5000,
+          "movements": 5,
+          "payments": {
+            "b1679825-b678-4bcb-9a03-72a99333fe06": "954596a7-3e96-4e2d-b9f3-745721a521bf",
+            "1b38e447-2b7b-4e37-abc6-17392416524b": "18b828b2-670e-4187-a040-17eabfe7ad1f",
+            "3545f7c7-5e83-4e9e-9e18-33eaa539ec64": "cf7807e6-882c-44e6-a56d-da68425c4209",
+            "8e7d2520-c4ed-4df0-9b29-a45bf0f3a6f4": "90a8d0f5-2046-46cf-9923-31f439a36982",
+            "b2da1545-1472-4fa9-92b4-44bd945a2578": "caa212a5-a80f-41d0-87c7-c0a1dd78ceea",
+            "51fd6639-27a3-4861-a2f3-0d646f3f0c78": "c940228d-ff12-4467-96f7-314f55b1d93d",
+            "a50b2a44-4897-48f2-acb8-7b112e7c6485": "c7f50e3d-efab-447b-9b44-a0ba1818977d",
+            "4ce67e8e-09b0-4fbf-85ab-54f7cb82e55b": "29c1d5b8-4481-4637-82dc-d1a4cf8a6409",
+            "3e42394d-9d64-4180-ae37-4d2390bd19d6": "3f8b99b8-7efa-4b4b-80e7-7776e05c972c",
+            "681199c4-361c-4035-b32f-d519a1dedc08": "19a83e0e-2fb2-4493-a972-0b7989fe48b0",
+            "05af76a3-be4e-4971-9265-631321e80d9f": "eaa040d0-074d-43c2-a032-62fa853a5848",
+            "59f2bd99-21cd-4416-9f43-61fa3aade93d": "32f8e65f-0afa-4f98-b4d7-260ed12523e4",
+            "313fdfb0-acd0-4c16-ac7a-56273f8ef009": "90ba1b2e-a027-4ba8-8195-70c2e7aedcc0",
+            "3a066be8-ba55-4add-9e5b-52acf7797342": "58aee132-5bad-48af-a36a-abf6b9226688",
+            "0ecfa09b-95b2-4c54-a593-c0ba8f052b37": "d85b8d9a-61c8-4aa9-b88d-a4deabd4be95",
+            "70d9e83b-d7d0-45a1-ae4b-034f77f11a76": "d1d27cd2-9fd7-4ab5-9ceb-f600ad6f7c2e",
+            "9bc78390-f330-418a-941e-3c46d439d2a1": "b9453728-8c1b-4051-b708-c92ef00e1ad7",
+            "598bd6d7-bd03-4303-a890-7ca3c0942c79": "57304b7f-8813-4fd1-b315-33494e4dbd7f",
+            "5d692155-5bfd-422d-81d6-d2e7522549a9": "fde1bc14-087d-4122-b535-2e33fff9a051",
+            "a14d26df-255d-496c-b1a7-f50b75394550": "d519aae5-4664-4334-af05-1696011e2a30"
+          },
+          "run_ids": [
+            "a3deca34-1cd7-4e00-b230-55406e7f2213",
+            "3fc7346f-c1fe-4a5d-bd12-5cd79e8fec50",
+            "3353c801-184d-41ee-b362-ef0f3f0f88c1",
+            "21ef42a8-9604-45cb-afe2-83fd92bf8d33",
+            "c5b70120-9afe-45fa-81f5-5ac80f87cd68",
+            "3b88ff7b-24d2-4924-b4ca-a0cd1e9d901f",
+            "67752389-0540-45b8-9c43-9197c163fbc4",
+            "bc16c407-8483-49ca-afb4-ea3c096ec5e1",
+            "bb1c1dbf-2f75-4b77-ab92-d33709a4d565",
+            "4627e5f5-f4b9-4d17-8f4c-dcb3b8c15e3e"
+          ],
+          "exhausted": {
+            "run_id": "a3deca34-1cd7-4e00-b230-55406e7f2213",
+            "recovered": 2,
+            "interrupted": false,
+            "following_recovered": 3
+          },
+          "first": {
+            "run_id": "21ef42a8-9604-45cb-afe2-83fd92bf8d33",
+            "recovered": 2,
+            "interrupted": true,
+            "following_recovered": 3
+          },
+          "last": {
+            "run_id": "67752389-0540-45b8-9c43-9197c163fbc4",
+            "recovered": 5,
+            "interrupted": true,
+            "following_recovered": 0
+          },
+          "joined_run_id": "4627e5f5-f4b9-4d17-8f4c-dcb3b8c15e3e"
+        }
+      }
+    }
+  }
+}

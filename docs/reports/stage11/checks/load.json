@@ -1,0 +1,513 @@
+{
+  "id": "load",
+  "status": "passed",
+  "settings": "Оба профиля последовательно, отдельный JSON, без параллельных групп.",
+  "timeout_seconds": 2700,
+  "command": [
+    "python3",
+    "-B",
+    "scripts/test-load.py",
+    "--profile",
+    "both",
+    "--output",
+    "$OUTPUT_DIR/ac09.json"
+  ],
+  "env": {},
+  "artifact": "ac09.json.gz",
+  "artifact_available": true,
+  "reference": "checks/load.json",
+  "diagnostics": [],
+  "checks": {
+    "AC09": {
+      "required": [
+        "оба профиля AC09"
+      ],
+      "observed": [
+        "оба профиля AC09"
+      ],
+      "missing": [],
+      "passed": true,
+      "actual": "оба профиля AC09"
+    }
+  },
+  "started_at": "2026-12-28T10:07:36.120535+00:00",
+  "finished_at": "2026-12-28T10:08:28.837936+00:00",
+  "seconds": 52.717,
+  "exit_code": 0,
+  "reason": null,
+  "facts": {
+    "profiles": [
+      {
+        "profile": "manual",
+        "passed_by_generator": true,
+        "errors": 0,
+        "started_at": "2026-12-28T10:07:36.287599+00:00",
+        "finished_at": "2026-12-28T10:07:54.438329+00:00",
+        "balance_cents": 12000,
+        "movements": 120,
+        "recoveries": 12,
+        "overlap_observations": 0,
+        "runs": [
+          {
+            "run_id": "38fc7bfb-949d-46d3-978a-2f6d4165f2e6",
+            "trigger": "manual",
+            "duration_ms": 3.725,
+            "recovered": 0
+          },
+          {
+            "run_id": "25f46c65-fc8b-43f7-9ee6-806c26d1022a",
+            "trigger": "manual",
+            "duration_ms": 18.122,
+            "recovered": 12
+          }
+        ],
+        "pending_events": 0,
+        "pending_payments": 0,
+        "phases": [
+          {
+            "name": "initial",
+            "started_at": "2026-12-28T10:07:51.522073+00:00",
+            "finished_at": "2026-12-28T10:07:51.630043+00:00",
+            "volume": 10,
+            "clients": 1,
+            "seconds": 0.10797195899999679,
+            "payments_per_second": 92.61663947396099,
+            "duplicates": 9,
+            "credits_by_source": {
+              "webhook": 9,
+              "reconciliation": 1
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 0,
+                "max_oldest_age_seconds": null,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 1,
+                "max_oldest_age_seconds": 0.10333,
+                "end": {
+                  "count": 1,
+                  "oldest_age_seconds": 0.10333,
+                  "pending": [
+                    {
+                      "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                      "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                      "since": "2026-12-28T10:07:51.62189+00:00"
+                    }
+                  ]
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 18,
+              "p95_ms": 2.629583,
+              "max_ms": 2.629583
+            },
+            "webhook_availability": {
+              "n": 9,
+              "p95_ms": 4.51475,
+              "max_ms": 4.51475
+            }
+          },
+          {
+            "name": "burst",
+            "started_at": "2026-12-28T10:07:51.788946+00:00",
+            "finished_at": "2026-12-28T10:07:52.632362+00:00",
+            "volume": 100,
+            "clients": 20,
+            "seconds": 0.8434046249999483,
+            "payments_per_second": 118.56705196513018,
+            "duplicates": 90,
+            "credits_by_source": {
+              "webhook": 90,
+              "reconciliation": 10
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 62,
+                "max_oldest_age_seconds": 0.552627,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 83,
+                "max_oldest_age_seconds": 1.164555,
+                "end": {
+                  "count": 11,
+                  "oldest_age_seconds": 1.164555,
+                  "pending": [
+                    {
+                      "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                      "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                      "since": "2026-12-28T10:07:51.62189+00:00"
+                    },
+                    {
+                      "topup_id": "a45051d8-0f76-49d5-b08e-f90926a5805d",
+                      "payment_id": "f2d0ed8d-8964-443a-b14e-eef7843c6f6d",
+                      "since": "2026-12-28T10:07:51.82528+00:00"
+                    },
+                    {
+                      "topup_id": "a7db0887-f7d6-457b-8232-ec16a402ec66",
+                      "payment_id": "9b537eb0-689e-4848-ae78-cf6bc43d79eb",
+                      "since": "2026-12-28T10:07:51.829957+00:00"
+                    },
+                    {
+                      "topup_id": "512e12e5-660d-4404-a917-3e2182945304",
+                      "payment_id": "97faeb8a-a694-49e6-8683-f765ef2360f2",
+                      "since": "2026-12-28T10:07:51.98057+00:00"
+                    },
+                    {
+                      "topup_id": "3ad4c8de-191b-41fa-8b94-cbd13fa5a3ef",
+                      "payment_id": "b33133f8-c5bb-4596-814e-915886137c84",
+                      "since": "2026-12-28T10:07:52.067933+00:00"
+                    },
+                    {
+                      "topup_id": "1240ee54-40d4-46a3-b4bb-aa1d075b75c9",
+                      "payment_id": "6c1a1608-8fa2-4abd-a8c4-e0c865fc7763",
+                      "since": "2026-12-28T10:07:52.112824+00:00"
+                    },
+                    {
+                      "topup_id": "fd1b936e-7f15-4cff-95dc-513f21bc5e47",
+                      "payment_id": "670de0b4-dcb2-47a8-b0aa-635a1d32f22d",
+                      "since": "2026-12-28T10:07:52.143029+00:00"
+                    },
+                    {
+                      "topup_id": "108d6a05-9f4b-4916-b706-be753aed31a0",
+                      "payment_id": "315ab5f3-8f21-48d1-a6f9-87512937abec",
+                      "since": "2026-12-28T10:07:52.268889+00:00"
+                    },
+                    {
+                      "topup_id": "1ede422e-ddb5-4e38-8f96-53734d61efdd",
+                      "payment_id": "d2f40660-d8a8-415c-b84b-425df4a23fbf",
+                      "since": "2026-12-28T10:07:52.279117+00:00"
+                    },
+                    {
+                      "topup_id": "e35754d5-d551-4349-acc7-2169f882c4c6",
+                      "payment_id": "854a03bf-2233-4251-99d9-cb8a5cce98aa",
+                      "since": "2026-12-28T10:07:52.467207+00:00"
+                    },
+                    {
+                      "topup_id": "7a33f00b-0704-4f2f-b231-6c5cacb32966",
+                      "payment_id": "38f3f366-63a0-452b-b0b0-113a3c566b35",
+                      "since": "2026-12-28T10:07:52.535068+00:00"
+                    }
+                  ]
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 180,
+              "p95_ms": 35.218375,
+              "max_ms": 86.458333
+            },
+            "webhook_availability": {
+              "n": 90,
+              "p95_ms": 583.132126,
+              "max_ms": 613.037542
+            }
+          },
+          {
+            "name": "final",
+            "started_at": "2026-12-28T10:07:52.853055+00:00",
+            "finished_at": "2026-12-28T10:07:52.953980+00:00",
+            "volume": 10,
+            "clients": 1,
+            "seconds": 0.10092537499986065,
+            "payments_per_second": 99.08310967399237,
+            "duplicates": 9,
+            "credits_by_source": {
+              "webhook": 9,
+              "reconciliation": 1
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 0,
+                "max_oldest_age_seconds": null,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 12,
+                "max_oldest_age_seconds": 1.438767,
+                "end": {
+                  "count": 12,
+                  "oldest_age_seconds": 1.438767,
+                  "pending": [
+                    {
+                      "topup_id": "07ea8792-b675-4819-a13e-9a20a16bf3bb",
+                      "payment_id": "315253d1-957c-4b73-b2f4-a5de87d2a013",
+                      "since": "2026-12-28T10:07:51.62189+00:00"
+                    },
+                    {
+                      "topup_id": "a45051d8-0f76-49d5-b08e-f90926a5805d",
+                      "payment_id": "f2d0ed8d-8964-443a-b14e-eef7843c6f6d",
+                      "since": "2026-12-28T10:07:51.82528+00:00"
+                    },
+                    {
+                      "topup_id": "a7db0887-f7d6-457b-8232-ec16a402ec66",
+                      "payment_id": "9b537eb0-689e-4848-ae78-cf6bc43d79eb",
+                      "since": "2026-12-28T10:07:51.829957+00:00"
+                    },
+                    {
+                      "topup_id": "512e12e5-660d-4404-a917-3e2182945304",
+                      "payment_id": "97faeb8a-a694-49e6-8683-f765ef2360f2",
+                      "since": "2026-12-28T10:07:51.98057+00:00"
+                    },
+                    {
+                      "topup_id": "3ad4c8de-191b-41fa-8b94-cbd13fa5a3ef",
+                      "payment_id": "b33133f8-c5bb-4596-814e-915886137c84",
+                      "since": "2026-12-28T10:07:52.067933+00:00"
+                    },
+                    {
+                      "topup_id": "1240ee54-40d4-46a3-b4bb-aa1d075b75c9",
+                      "payment_id": "6c1a1608-8fa2-4abd-a8c4-e0c865fc7763",
+                      "since": "2026-12-28T10:07:52.112824+00:00"
+                    },
+                    {
+                      "topup_id": "fd1b936e-7f15-4cff-95dc-513f21bc5e47",
+                      "payment_id": "670de0b4-dcb2-47a8-b0aa-635a1d32f22d",
+                      "since": "2026-12-28T10:07:52.143029+00:00"
+                    },
+                    {
+                      "topup_id": "108d6a05-9f4b-4916-b706-be753aed31a0",
+                      "payment_id": "315ab5f3-8f21-48d1-a6f9-87512937abec",
+                      "since": "2026-12-28T10:07:52.268889+00:00"
+                    },
+                    {
+                      "topup_id": "1ede422e-ddb5-4e38-8f96-53734d61efdd",
+                      "payment_id": "d2f40660-d8a8-415c-b84b-425df4a23fbf",
+                      "since": "2026-12-28T10:07:52.279117+00:00"
+                    },
+                    {
+                      "topup_id": "e35754d5-d551-4349-acc7-2169f882c4c6",
+                      "payment_id": "854a03bf-2233-4251-99d9-cb8a5cce98aa",
+                      "since": "2026-12-28T10:07:52.467207+00:00"
+                    },
+                    {
+                      "topup_id": "7a33f00b-0704-4f2f-b231-6c5cacb32966",
+                      "payment_id": "38f3f366-63a0-452b-b0b0-113a3c566b35",
+                      "since": "2026-12-28T10:07:52.535068+00:00"
+                    },
+                    {
+                      "topup_id": "8a8c27f9-df1e-40f1-af3a-bc7193182d28",
+                      "payment_id": "96a155a4-17a7-4c9d-b3e1-589948ffee81",
+                      "since": "2026-12-28T10:07:52.945962+00:00"
+                    }
+                  ]
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 18,
+              "p95_ms": 4.548959,
+              "max_ms": 4.548959
+            },
+            "webhook_availability": {
+              "n": 9,
+              "p95_ms": 4.645792,
+              "max_ms": 4.645792
+            }
+          }
+        ],
+        "unconfirmed": []
+      },
+      {
+        "profile": "automatic",
+        "passed_by_generator": true,
+        "errors": 0,
+        "started_at": "2026-12-28T10:07:54.438430+00:00",
+        "finished_at": "2026-12-28T10:08:28.784528+00:00",
+        "balance_cents": 12000,
+        "movements": 120,
+        "recoveries": 32,
+        "overlap_observations": 21,
+        "runs": [
+          {
+            "run_id": "3ab6615a-53ef-459e-8be0-3c9dd0b9b568",
+            "trigger": "timer",
+            "duration_ms": 15.612,
+            "recovered": 1
+          },
+          {
+            "run_id": "f310766d-24ab-4a46-8e8c-402e919794ba",
+            "trigger": "timer",
+            "duration_ms": 12.97,
+            "recovered": 6
+          },
+          {
+            "run_id": "2f8a4e7e-45fe-407c-94ab-78bb0a10f862",
+            "trigger": "timer",
+            "duration_ms": 745.781,
+            "recovered": 24
+          },
+          {
+            "run_id": "b694ae17-fbf2-4668-868e-0b4f7eba7f6d",
+            "trigger": "timer",
+            "duration_ms": 13.863,
+            "recovered": 1
+          },
+          {
+            "run_id": "d61cd4db-71f5-47b7-b419-277e4c4b4fd5",
+            "trigger": "timer",
+            "duration_ms": 10.262,
+            "recovered": 0
+          },
+          {
+            "run_id": "b5017855-004d-4258-9a7d-9723e6da6922",
+            "trigger": "startup",
+            "duration_ms": 5.307,
+            "recovered": 0
+          }
+        ],
+        "pending_events": 0,
+        "pending_payments": 0,
+        "phases": [
+          {
+            "name": "initial",
+            "started_at": "2026-12-28T10:08:09.730540+00:00",
+            "finished_at": "2026-12-28T10:08:09.840187+00:00",
+            "volume": 10,
+            "clients": 1,
+            "seconds": 0.10964979199980007,
+            "payments_per_second": 91.1994434063152,
+            "duplicates": 9,
+            "credits_by_source": {
+              "webhook": 9,
+              "reconciliation": 1
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 0,
+                "max_oldest_age_seconds": null,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 1,
+                "max_oldest_age_seconds": 1.919888,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 18,
+              "p95_ms": 0.913958,
+              "max_ms": 0.913958
+            },
+            "webhook_availability": {
+              "n": 9,
+              "p95_ms": 4.428125,
+              "max_ms": 4.428125
+            }
+          },
+          {
+            "name": "burst",
+            "started_at": "2026-12-28T10:08:17.349515+00:00",
+            "finished_at": "2026-12-28T10:08:18.341757+00:00",
+            "volume": 100,
+            "clients": 20,
+            "seconds": 0.9922297919999892,
+            "payments_per_second": 100.78310569413047,
+            "duplicates": 90,
+            "credits_by_source": {
+              "webhook": 70,
+              "reconciliation": 30
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 42,
+                "max_oldest_age_seconds": 0.475927,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 48,
+                "max_oldest_age_seconds": 3.897462,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 180,
+              "p95_ms": 37.416833,
+              "max_ms": 99.8795
+            },
+            "webhook_availability": {
+              "n": 70,
+              "p95_ms": 705.755417,
+              "max_ms": 731.483626
+            }
+          },
+          {
+            "name": "final",
+            "started_at": "2026-12-28T10:08:22.881084+00:00",
+            "finished_at": "2026-12-28T10:08:22.982220+00:00",
+            "volume": 10,
+            "clients": 1,
+            "seconds": 0.10113733299999694,
+            "payments_per_second": 98.87545680090558,
+            "duplicates": 9,
+            "credits_by_source": {
+              "webhook": 9,
+              "reconciliation": 1
+            },
+            "queue_summary": {
+              "events": {
+                "max_count": 0,
+                "max_oldest_age_seconds": null,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              },
+              "payments": {
+                "max_count": 1,
+                "max_oldest_age_seconds": 3.769385,
+                "end": {
+                  "count": 0,
+                  "oldest_age_seconds": null,
+                  "pending": []
+                }
+              }
+            },
+            "webhook_response": {
+              "n": 18,
+              "p95_ms": 0.7645,
+              "max_ms": 0.7645
+            },
+            "webhook_availability": {
+              "n": 9,
+              "p95_ms": 4.347875,
+              "max_ms": 4.347875
+            }
+          }
+        ],
+        "unconfirmed": []
+      }
+    ]
+  }
+}
