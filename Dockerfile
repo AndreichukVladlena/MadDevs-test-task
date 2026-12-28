@@ -2,7 +2,7 @@ FROM golang:1.26.12-alpine3.25@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e4
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=secret,id=go_proxy_ca,target=/etc/ssl/certs/go-proxy-ca.crt go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 
