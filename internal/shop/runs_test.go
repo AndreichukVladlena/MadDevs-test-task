@@ -310,3 +310,26 @@ func TestReconcileStorageOrder(t *testing.T) {
 		t.Fatal(next)
 	}
 }
+
+func TestReconcileStorageQueueProgress(t *testing.T) {
+	f := reconcileFixture(t)
+	payments := []operator.Payment{
+		f.create("first", 1000, 201),
+		f.create("second", 1000, 201),
+		f.create("dropped", 1000, 201),
+	}
+	payments[2].Status = "succeeded"
+	// Бюджета хватает на одну позицию. Первые две остаются pending.
+	for i, p := range payments {
+		_, r := startRun(t, f.Shop)
+		items, err := r.Next(f.ctx, 0, 1)
+		mustRun(t, err)
+		if len(items) != 1 || items[0].TopupID != p.TopupID {
+			t.Fatalf("цикл %d: ожидалось %s, получено %v", i+1, p.TopupID, items)
+		}
+		mustRun(t, r.Record(f.ctx, p.TopupID, RunResult{Payment: &p}))
+		mustRun(t, r.Finish(f.ctx, "cycle_timeout"))
+		mustRun(t, r.Close())
+	}
+	f.money(1000, 1)
+}

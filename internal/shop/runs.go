@@ -25,6 +25,7 @@ type runSession struct {
 	id      string
 	issues  chan struct{}
 	resumed map[string]bool
+	unbound map[string]bool
 	locked  bool
 }
 
@@ -107,7 +108,7 @@ func (s *Shop) registerOnce(ctx context.Context, trigger string) (id string, ses
 		}
 		_, err = tx.ExecContext(ctx, `
 			INSERT INTO shop.run_items(run_id,topup_id,position,result)
-			SELECT $1,t.id,row_number() OVER (ORDER BY old.topup_id IS NULL,t.created_at,t.id),'todo'
+			SELECT $1,t.id,row_number() OVER (ORDER BY old.position NULLS LAST,t.created_at,t.id),'todo'
 			FROM shop.topups t LEFT JOIN shop.run_items old ON old.topup_id=t.id AND old.result='todo'
 				AND old.run_id=(SELECT id FROM shop.runs WHERE finished_at IS NOT NULL
 				                ORDER BY started_at DESC,id DESC LIMIT 1)
@@ -121,6 +122,7 @@ func (s *Shop) registerOnce(ctx context.Context, trigger string) (id string, ses
 		return id, nil, nil
 	}
 	r.id, r.resumed = id, make(map[string]bool)
+	r.unbound = make(map[string]bool)
 	return id, r, nil
 }
 
@@ -146,8 +148,9 @@ func (r *runSession) Close() error {
 
 func (r *runSession) Next(ctx context.Context, after int64, limit int) ([]RunItem, error) {
 	rows, err := r.conn.QueryContext(ctx, `
-		SELECT position,topup_id::text FROM shop.run_items
-		WHERE run_id=$1 AND position>$2 ORDER BY position LIMIT $3`, r.id, after, limit)
+		SELECT i.position,i.topup_id::text,t.payment_id IS NULL
+		FROM shop.run_items i JOIN shop.topups t ON t.id=i.topup_id
+		WHERE i.run_id=$1 AND i.position>$2 ORDER BY i.position LIMIT $3`, r.id, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -155,8 +158,12 @@ func (r *runSession) Next(ctx context.Context, after int64, limit int) ([]RunIte
 	var items []RunItem
 	for rows.Next() {
 		var item RunItem
-		if err = rows.Scan(&item.Position, &item.TopupID); err != nil {
+		var unbound bool
+		if err = rows.Scan(&item.Position, &item.TopupID, &unbound); err != nil {
 			return nil, err
+		}
+		if unbound {
+			r.unbound[item.TopupID] = true
 		}
 		items = append(items, item)
 	}

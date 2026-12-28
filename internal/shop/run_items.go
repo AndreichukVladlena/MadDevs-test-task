@@ -39,6 +39,10 @@ func (r *runSession) PrepareResume(ctx context.Context, id string) (*operator.Cr
 			return err
 		}
 		if t.payment != "" {
+			if r.unbound[id] {
+				delete(r.unbound, id)
+				return ErrStaleAbsent
+			}
 			reported = true
 			p := operator.Payment{TopupID: t.id, PaymentID: t.payment}
 			if err = report(ctx, tx, t.id, p, "", "payment_absent"); err != nil {

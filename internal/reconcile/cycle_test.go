@@ -349,3 +349,30 @@ func TestPermanentHTTPErrorDoesNotRetry(t *testing.T) {
 		}
 	})
 }
+
+func TestStaleAbsentRetriesOnlyNewlyBoundPayment(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := newSession(t, 2)
+		s.prepare = func(string) (*operator.CreateRequest, error) {
+			return nil, shop.ErrStaleAbsent
+		}
+		var lookups [][]string
+		gateway := fakeGateway{lookup: func(_ context.Context, ids []string) (operator.LookupResult, error) {
+			lookups = append(lookups, slices.Clone(ids))
+			if len(lookups) == 1 {
+				found := payments([]string{"1"})
+				found.Absent = []string{"2"}
+				return found, nil
+			}
+			return payments(ids), nil
+		}}
+		c := reconcile.New(beginOnly(s), gateway, reconcile.Config{DisableAutomatic: true})
+		defer launch(t, c)()
+		trigger(t, c, t.Context(), "run-1", false)
+		<-s.closed
+		if !slices.EqualFunc(lookups, [][]string{{"1", "2"}, {"2"}}, slices.Equal[[]string]) {
+			t.Fatalf("lookups=%v", lookups)
+		}
+		checkTotals(t, s, 2, 0, 0, 2000)
+	})
+}

@@ -2,10 +2,15 @@ package shop
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"maddevs.test/payments/internal/operator"
 )
+
+// ErrStaleAbsent означает, что во время поиска пополнение получило
+// внешний ID. Нужно повторить чтение в пределах бюджета той же партии.
+var ErrStaleAbsent = errors.New("связь с платежом появилась во время поиска")
 
 type ReconcileStore interface {
 	RecoverRuns(ctx context.Context) error

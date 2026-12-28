@@ -198,3 +198,31 @@ func TestReconcileStorageIssues(t *testing.T) {
 	f.check("SELECT status='pending' FROM shop.topups WHERE id=$1", a.TopupID)
 	f.money(1000, 1)
 }
+
+func TestReconcileStorageStaleAbsent(t *testing.T) {
+	f := reconcileFixture(t)
+	f.mock.create = func(context.Context, operator.CreateRequest) (operator.Payment, error) {
+		return operator.Payment{}, context.DeadlineExceeded
+	}
+	p := f.create("race", 10000, 202)
+	_, r := startRun(t, f.Shop)
+	items, err := r.Next(f.ctx, 0, 1)
+	mustRun(t, err)
+	if len(items) != 1 || items[0].TopupID != p.TopupID {
+		t.Fatal(items)
+	}
+	// Оператор ещё не видел платёж при lookup. До обработки absent
+	// параллельный повтор уже получил и привязал внешний идентификатор.
+	f.mock.create = nil
+	f.create("race", 10000, 200)
+	req, err := r.PrepareResume(f.ctx, p.TopupID)
+	if req != nil {
+		t.Fatal("повторное создание уже связанного платежа")
+	}
+	f.check("SELECT count(*)=0 FROM shop.issues")
+	f.deliver(p, "succeeded", "credited")
+	f.money(10000, 1)
+	if !errors.Is(err, ErrStaleAbsent) {
+		t.Fatalf("нужно перечитать статус оператора, получено %v", err)
+	}
+}

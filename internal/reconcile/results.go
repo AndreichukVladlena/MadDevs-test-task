@@ -2,6 +2,7 @@ package reconcile
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -158,6 +159,10 @@ func (r *cycle) applyLookup(budget, ctx context.Context, b *batch, found operato
 			}
 		default:
 			args, err := r.session.PrepareResume(ctx, id)
+			if errors.Is(err, shop.ErrStaleAbsent) {
+				remaining = append(remaining, id)
+				continue
+			}
 			if err != nil {
 				return err
 			}
