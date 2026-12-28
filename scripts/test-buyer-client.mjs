@@ -536,3 +536,35 @@ test("уведомление следует за конкретным попол
   await h.clock.advance(1000);
   assert.match(h.state().notice.message, /Введите сумму/);
 });
+
+test("после успешной команды и временного сбоя чтения обновляет снимок без второго POST", async () => {
+  const h = harness();
+  const credited = snapshot({ balance_cents: "10000", topups: [{ topup_id: "t", status: "credited" }] });
+  h.enqueue(response(200, snapshot()), response(201, { topup_id: "t" }),
+    response(503, null, { "Retry-After": "2" }), response(200, credited));
+  await h.client.login(TOKEN);
+  await h.client.topup("100");
+  assert.equal(h.state().stale, true);
+  await h.clock.advance(1999);
+  assert.equal(h.calls.length, 3);
+  await h.clock.advance(1);
+  assert.strictEqual(h.state().snapshot, credited);
+  assert.equal(h.state().stale, false);
+  await h.clock.advance(5000);
+  assert.deepEqual(h.calls.map(c => c.method), ["GET", "POST", "GET", "GET"]);
+});
+
+test("ограничивает фоновые повторы чтения после оплаты без ожидающих пополнений", async () => {
+  const h = harness();
+  h.enqueue(response(200, snapshot()), response(200), response(503), response(503), response(503));
+  await h.client.login(TOKEN);
+  await h.client.pay(ORDER);
+  await h.clock.advance(999);
+  assert.equal(h.calls.length, 3);
+  await h.clock.advance(30000);
+  assert.equal(h.state().stale, true);
+  assert.deepEqual(h.calls.map(c => c.method), ["GET", "POST", "GET", "GET", "GET"]);
+  h.enqueue(response(200, snapshot({ balance_cents: "2000" })));
+  await h.client.refresh();
+  assert.equal(h.state().stale, false);
+});

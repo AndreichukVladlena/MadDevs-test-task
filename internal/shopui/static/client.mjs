@@ -119,7 +119,7 @@ export function createClient({
 
   function scheduleRead(active) {
     if (session !== active || state.busy || active.read || active.poll !== null ||
-        (!active.readNeeded && !state.snapshot?.topups.some((topup) => topup?.status === "pending"))) return;
+        (!active.readNeeded && !active.readAttemptsLeft && !state.snapshot?.topups.some((topup) => topup?.status === "pending"))) return;
     const delay = Math.max(active.readNeeded ? 0 : POLL_INTERVAL, active.readAfter - now());
     active.poll = schedule(() => {
       active.poll = null;
@@ -201,6 +201,7 @@ export function createClient({
       if (state.snapshot && state.snapshot.owner_id !== body.owner_id) {
         return endSession({ type: "error", message: "Контекст покупателя изменился. Войдите снова." });
       }
+      active.readAttemptsLeft = 0;
       const patch = { snapshot: body, stale: false };
       // Only replace the notice for this command, never an intervening error.
       if (state.notice?.topupId) {
@@ -232,6 +233,7 @@ export function createClient({
     if (active.read) return active.read;
     stopPolling(active);
     active.readNeeded = false;
+    if (active.readAttemptsLeft > 0) active.readAttemptsLeft--;
     // Publish the in-flight promise before notifying subscribers.
     active.read = Promise.resolve().then(async () => {
       if (session !== active) return;
@@ -332,6 +334,9 @@ export function createClient({
     const retry = active.command ? commandParameters(active.command) : null;
     update({ notice, retry });
     if (session !== active) return;
+    // A failed refresh can hide the very first pending top-up. Retry only
+    // the snapshot, never the command, even when the previous list was empty.
+    active.readAttemptsLeft = 3;
     active.readNeeded = true;
     if (active.readAfter <= now()) await startRead(active);
     if (session !== active) return;
@@ -377,6 +382,7 @@ export function createClient({
         read: null,
         readAfter: 0,
         readNeeded: false,
+        readAttemptsLeft: 0,
         poll: null,
       };
       session = active;

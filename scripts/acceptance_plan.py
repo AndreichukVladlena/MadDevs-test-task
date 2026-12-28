@@ -131,9 +131,10 @@ PLAN = (
     go_step("reconcile-storage", "PostgreSQL, чистые данные на каждый тест хранилища.", {
         "AC04": ("TestReconcileStorageWebhook",),
         "AC07": ("TestReconcileStorageWebhook",),
-        "AC14": ("TestReconcileStorageAbsent",),
+        "AC14": ("TestReconcileStorageAbsent", "TestReconcileStorageStaleAbsent"),
         "AC18": ("TestReconcileStorageAC18Exhausted", "TestReconcileStorageAC18FirstBatch",
-                 "TestReconcileStorageAC18LastCommit", "TestReconcileStorageOrder", "TestReconcileStorageJoin"),
+                 "TestReconcileStorageAC18LastCommit", "TestReconcileStorageOrder",
+                 "TestReconcileStorageQueueProgress", "TestReconcileStorageJoin"),
     }),
     go_step("reconcile-ops", "HTTP-маршруты диагностики и история запусков PostgreSQL.", {
         "AC03": ("TestOpsPostgresAC18",),
@@ -161,7 +162,8 @@ PLAN = (
     Step("buyer-client", ("node", "--test", "--test-reporter=tap", "scripts/test-buyer-client.mjs"),
          "Тесты клиента без браузера и сети.", "node", {
              "AC02": ("AC02 проверяет формат и точные границы суммы до отправки",),
-             "AC14": ("потерянный ответ сохраняет пополнение для явного повтора только владельцем",),
+             "AC14": ("потерянный ответ сохраняет пополнение для явного повтора только владельцем",
+                      "после успешной команды и временного сбоя чтения обновляет снимок без второго POST"),
              "AC15": ("AC15 сохраняет ключ оплаты при 503, учитывает Retry-After и завершает повтор при 409",),
          }, 60),
     python_step("buyer-ui", "test-buyer-ui.py", "Google Chrome headless, Playwright, автоматика выключена, "
