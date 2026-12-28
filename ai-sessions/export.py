@@ -19,10 +19,29 @@ root = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex")
 # Keep the old tail too: it records the attempt that was abandoned.
 thread = str(args.thread)
 sessions = root / "sessions"
-sources = list(sessions.rglob(f"rollout-*-{thread}.jsonl"))
+
+
+def journals(suffix):
+    for extension in (".jsonl", ".jsonl.zst"):
+        yield from sessions.rglob(f"rollout-*-{thread}{suffix}{extension}")
+
+
+def open_journal(path):
+    if path.suffix == ".zst":
+        try:
+            from compression import zstd
+        except ImportError:
+            parser.error("Compressed Codex journals require Python 3.14+ with compression.zstd")
+        return zstd.open(path, "rt", encoding="utf-8")
+    return path.open(encoding="utf-8")
+
+
+sources = list(journals(""))
 if len(sources) != 1:
     parser.error(f"Expected one initial journal, found {len(sources)}")
-sources += list(sessions.rglob(f"rollout-*-{thread}_*.jsonl"))
+sources += list(journals("_*"))
+if len({p.name.removesuffix(".zst") for p in sources}) != len(sources):
+    parser.error("Duplicate journal segment")
 
 fields = {
     "message": ("role", "phase", "content"),
@@ -40,13 +59,13 @@ def instant(event):
 
 
 def first_timestamp(path):
-    with path.open(encoding="utf-8") as source:
+    with open_journal(path) as source:
         header = json.loads(next(source))
     meta = header["payload"]
     if header["type"] != "session_meta" or meta["id"] != thread:
         parser.error("Session metadata mismatch")
     if path != sources[0]:
-        suffix = path.stem.partition(f"-{thread}_")[2]
+        suffix = path.name.removesuffix(".zst").removesuffix(".jsonl").partition(f"-{thread}_")[2]
         try:
             continuation = UUID(suffix)
         except ValueError:
@@ -65,7 +84,7 @@ rows = []
 completed = 0
 last = None
 for segment, path in enumerate(ordered, 1):
-    with path.open(encoding="utf-8") as source:
+    with open_journal(path) as source:
         next(source)
         for number, line in enumerate(source, 2):
             event = json.loads(line)

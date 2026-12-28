@@ -3,6 +3,11 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+try:
+    from compression import zstd
+except ImportError:
+    zstd = None
+
 from uuid import uuid4
 from zipfile import ZipFile
 
@@ -56,6 +61,44 @@ class BundleTests(unittest.TestCase):
             z.writestr(self.uid + ".jsonl", data + b"\n")
         with self.assertRaises(ValueError):
             verify_archive(self.output, manifest)
+
+    @unittest.skipUnless(zstd, "requires compression.zstd")
+    def test_compressed_start_and_continuation(self):
+        self.finish()
+        continuation = self.journal.with_name(f"{self.journal.stem}_{uuid4()}.jsonl.zst")
+        events = [json.loads(row) for row in self.journal.read_text().splitlines()]
+        header = dict(events[0], payload=dict(id=self.uid, history_base=dict(thread_id=self.uid)))
+        with zstd.open(continuation, "wt", encoding="utf-8") as out:
+            for event in [header, *events[3:]]:
+                out.write(json.dumps(dict(event, timestamp="2026-01-01T10:01:00Z")) + "\n")
+        packed = self.journal.with_suffix(".jsonl.zst")
+        packed.write_bytes(zstd.compress(b"".join(self.journal.read_bytes().splitlines(True)[:3])))
+        self.journal.unlink()
+        info = self.build()["sessions"][self.uid]
+        self.assertEqual((info["journals"], info["paired_calls"], info["rows"]), (2, 1, 4))
+
+    @unittest.skipUnless(zstd, "requires compression.zstd")
+    def test_duplicate_compressed_start_is_fatal(self):
+        self.finish()
+        packed = self.journal.with_suffix(".jsonl.zst")
+        packed.write_bytes(zstd.compress(self.journal.read_bytes()))
+        with self.assertRaises(ValueError):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    @unittest.skipUnless(zstd, "requires compression.zstd")
+    def test_duplicate_continuation_is_fatal(self):
+        self.finish()
+        continuation = self.journal.with_name(f"{self.journal.stem}_{uuid4()}.jsonl")
+        events = [json.loads(row) for row in self.journal.read_text().splitlines()]
+        header = dict(events[0], payload=dict(id=self.uid, history_base=dict(thread_id=self.uid)))
+        with continuation.open("w", encoding="utf-8") as out:
+            for event in [header, events[4], events[5]]:
+                out.write(json.dumps(dict(event, timestamp="2026-01-01T10:01:00Z")) + "\n")
+        continuation.with_suffix(".jsonl.zst").write_bytes(zstd.compress(continuation.read_bytes()))
+        with self.assertRaises(ValueError):
+            self.build()
+        self.assertFalse(self.output.exists())
 
     def test_unmatched_call_only_allowed_at_active_boundary(self):
         self.append("response_item", type="message", role="assistant", content=["done"])

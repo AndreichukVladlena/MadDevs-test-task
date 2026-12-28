@@ -18,12 +18,24 @@ from session_verify import EVENT_FIELDS, parse_registry, verify_pair
 BASE = Path(__file__).resolve().parents[1] / "ai-sessions"
 
 
+def open_journal(path):
+    if path.suffix == ".zst":
+        try:
+            from compression import zstd
+        except ImportError:
+            raise ValueError("Compressed Codex journals require Python 3.14+ with compression.zstd") from None
+        return zstd.open(path, "rt", encoding="utf-8")
+    return path.open(encoding="utf-8")
+
+
 def inventory(home, registry):
     """Only read headers to find project sessions absent from the registry."""
     parts = defaultdict(list)
     for folder in ("sessions", "archived_sessions"):
-        for path in (home / folder).rglob("rollout-*.jsonl"):
-            with path.open("rb") as file:
+        for path in (home / folder).rglob("rollout-*.jsonl*"):
+            if not path.name.endswith((".jsonl", ".jsonl.zst")):
+                continue
+            with open_journal(path) as file:
                 try:
                     header = json.loads(file.readline())
                     meta = header["payload"]
@@ -49,7 +61,7 @@ def check_source(raw, parts, live):
     closed = False
     with raw.open(encoding="utf-8") as file:
         for index, path in enumerate(parts, 1):
-            with path.open(encoding="utf-8") as journal:
+            with open_journal(path) as journal:
                 next(journal)
                 for number, line in enumerate(journal, 2):
                     event = json.loads(line)
