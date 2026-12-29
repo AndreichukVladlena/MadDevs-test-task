@@ -4,6 +4,8 @@ package shopui
 import (
 	"embed"
 	"net/http"
+
+	"maddevs.test/payments/internal/panel"
 )
 
 //go:embed static/index.html static/style.css static/app.mjs static/client.mjs static/view.mjs
@@ -14,6 +16,9 @@ func Register(mux *http.ServeMux) {
 		body, err := files.ReadFile("static/" + name)
 		if err != nil {
 			panic(err) // All files must be present in the embedded filesystem.
+		}
+		if name == "index.html" {
+			body = panel.RenderPage(name, body)
 		}
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {

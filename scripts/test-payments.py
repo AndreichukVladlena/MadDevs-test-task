@@ -47,7 +47,7 @@ def fresh(s, sql, amount="100"):
                  shop.issues, shop.inbox, shop.topups, shop.wallets,
                  mock.mock_events, mock.mock_payments;
         INSERT INTO shop.wallets(owner_id) VALUES ('{owner}');
-        INSERT INTO shop.orders VALUES ('{a}','{owner}',8000,'unpaid'),
+        INSERT INTO shop.orders(id,owner_id,price,status) VALUES ('{a}','{owner}',8000,'unpaid'),
                                        ('{b}','{owner}',8000,'unpaid');
         COMMIT""")
     if amount:
@@ -149,6 +149,71 @@ def check_state(s, sql, balance, orders, deltas):
     return view
 
 
+def created_orders(s, sql):
+    def create(key, code=201, **overrides):
+        body = {"name": "Наушники", "price": "500,00", **overrides}
+        return s.request("/api/orders", body, code, headers={"Idempotency-Key": key})
+
+    before = s.request("/api/me")
+    for token in ("", s.ops, s.controller, s.service):
+        s.request("/api/orders", {}, 401, token=token)
+    s.request("/api/orders", {}, 400)
+    for extra in (dict(owner_id=new_id()), dict(status="paid"), dict(price=12), dict(name=None)):
+        create(new_id(), 400, **extra)
+    for price in ["0", "-1", "1.005", "1e2", "1000000.01", "9"*600]:
+        assert create(new_id(), 422, price=price)["error"]["code"] == "invalid_amount"
+    for name in [" ", "a\0b", "a\nb", "\u200b\u200d", "\u2800\u3164", "\u0301", "я"*121]:
+        assert create(new_id(), 422, name=name)["error"]["code"] == "invalid_name"
+    assert before == s.request("/api/me")
+
+    # Две одновременные отправки с одним ключом создают одну строку.
+    key = new_id()
+    gate = Barrier(2)
+
+    def send():
+        conn = http.client.HTTPConnection(s.addr["shop"], timeout=6)
+        try:
+            conn.connect()
+            gate.wait(timeout=4)
+            conn.request("POST", "/api/orders", json.dumps(dict(name=" Наушники ", price="0500.0")), headers(s, key))
+            response = conn.getresponse()
+            return response.status, json.loads(response.read())
+        finally:
+            conn.close()
+
+    with ThreadPoolExecutor(2) as pool:
+        replies = sorted([job.result() for job in [pool.submit(send), pool.submit(send)]], key=lambda r: r[0])
+    a = replies[0][1]
+    assert replies == [(200, a), (201, a)]
+    assert a["name"] == "Наушники" and a["price_cents"] == "50000" and a["status"] == "unpaid"
+    assert create(key, 200) == a
+    for changes in (dict(name="Другие"), dict(price="500.01")):
+        assert create(key, 409, **changes)["error"]["code"] == "key_conflict"
+    tiny = create(new_id(), name="\ufeff 👩‍💻 ", price="0.01")
+    assert tiny["price_cents"] == "1" and tiny["name"] == "👩‍💻"
+    assert create(new_id(), price="1000000")["price_cents"] == "100000000"
+    s.balance(0, 0)
+    credit(s, sql, "840")
+    for price, balance, count in [("500", 34000, 2), ("200", 14000, 3)]:
+        keys = (key if count == 2 else new_id(), new_id())
+        pair = [a if count == 2 else create(keys[0], price=price), create(keys[1], price=price)]
+        ids = [o["order_id"] for o in pair]
+        assert len(set(ids)) == 2 and pair[0]["number"] != pair[1]["number"]
+        s.request(path(ids[0]), {"price": "1"}, 400, headers={"Idempotency-Key": new_id()})
+        results = race(s, sql, ids, (new_id(), new_id()))
+        assert sorted(code for code, _ in results) == [200, 409]
+        for k, order, (code, body) in zip(keys, pair, results):
+            if code == 200:
+                assert body["amount_cents"] == order["price_cents"]
+                order["status"] = "paid"
+            else:
+                refusal(body, "insufficient_funds")
+            assert create(k, 200, price=price) == order
+        s.balance(balance, count)
+    assert len(s.request("/api/me")["orders"]) == 8
+    print("OK создание, повторы, два пересечения без сброса, баланс $140")
+
+
 def ac06(s, sql):
     for i in range(100):
         print(f"AC06 {i+1}/100")
@@ -232,7 +297,7 @@ def ac11(s, sql):
     a, b = fresh(s, sql)
     owner, foreign, topup = new_id(), new_id(), new_id()
     sql(f"""INSERT INTO shop.wallets(owner_id) VALUES ('{owner}');
-          INSERT INTO shop.orders VALUES ('{foreign}', '{owner}', 8000, 'unpaid');
+          INSERT INTO shop.orders(id,owner_id,price,status) VALUES ('{foreign}', '{owner}', 8000, 'unpaid');
           INSERT INTO shop.topups(id,owner_id,key,amount,currency,provider,created_at,status)
           VALUES ('{topup}','{owner}','{new_id()}',10000,'USD','mock',now(),'pending')""")
     s.request("/api/me?owner_id=" + owner, code=400)
@@ -318,6 +383,7 @@ if __name__ == "__main__":
             stand.run("make", "up")
             stand.ports()
             with database(stand) as query:
+                created_orders(stand, query)
                 ac08(stand, query)
                 ac11(stand, query)
                 ac15(stand, query)

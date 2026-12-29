@@ -11,3 +11,6 @@ internal/**
 !internal/shopui/static/*.css
 !internal/shopui/static/*.mjs
 **/.env*
+!internal/panel/static/*.html
+!internal/panel/static/*.css
+!internal/panel/static/*.mjs

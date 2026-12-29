@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	"maddevs.test/payments/internal/mockclient"
 	"maddevs.test/payments/internal/operator"
+	"maddevs.test/payments/internal/panel"
 	"maddevs.test/payments/internal/reconcile"
 	"maddevs.test/payments/internal/shop"
 	"maddevs.test/payments/internal/shopapi"
@@ -71,8 +73,12 @@ func Run(ctx context.Context, args []string) error {
 			}
 			return dbCheck(ctx)
 		}
-		routes = handlerWithRoutes(check, func(mux *http.ServeMux) {
+		testMode := os.Getenv("MOCK_TEST_MODE") == "true"
+		routes = handlerWithUI(check, testMode, func(mux *http.ServeMux) {
 			shopui.Register(mux)
+			if testMode {
+				panel.Register(mux, true)
+			}
 			shopapi.Register(mux, db, svc, sc.api)
 			shopapi.RegisterOrderPayments(mux, db, svc, sc.api)
 			shopapi.RegisterOps(mux, db, coordinator, ops.token)
@@ -136,6 +142,10 @@ func handler(check func(context.Context) error) http.Handler {
 }
 
 func handlerWithRoutes(check func(context.Context) error, register func(*http.ServeMux)) http.Handler {
+	return handlerWithUI(check, false, register)
+}
+
+func handlerWithUI(check func(context.Context) error, testMode bool, register func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
 	if register != nil {
 		register(mux)
@@ -166,6 +176,10 @@ func handlerWithRoutes(check func(context.Context) error, register func(*http.Se
 		}
 		fmt.Fprintln(w, `{"status":"ready"}`)
 	})
+	var routes http.Handler = mux
+	if testMode {
+		routes = panel.WithSessions(mux)
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var id [16]byte
 		rand.Read(id[:])
@@ -174,6 +188,6 @@ func handlerWithRoutes(check func(context.Context) error, register func(*http.Se
 		w.Header().Set("X-Request-Id", fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:]))
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		mux.ServeHTTP(w, r)
+		routes.ServeHTTP(w, r)
 	})
 }

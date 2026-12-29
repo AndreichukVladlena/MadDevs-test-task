@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сверка и покупки · Магазин</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/panel/style.css">
+  <script type="module" src="/panel/demo.mjs"></script>
+</head>
+<body data-peer-port="{{.Port}}">
+<header><div class="wrap bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Магазин</div>
+  <span class="sandbox">Панель тестирования</span>
+  <nav class="sections" aria-label="Разделы"></nav>
+  <button class="quiet" id="logout" hidden>Выйти</button>
+</div></header>
+<main class="wrap">
+  <h1 class="page-title">Сверка и покупки</h1>
+  <div class="layout equal">
+    <section class="card">
+      <h2>Сверка платежей</h2>
+      <p>Проверьте ожидающие пополнения по данным оператора. Пропущенные платежи появятся в истории баланса.</p>
+      <form id="ops-login">
+        <label for="ops-token">Токен сверки · SHOP_OPS_TOKEN</label>
+        <input type="password" id="ops-token" autocomplete="off" required>
+        <small>Вход на час в этой вкладке. Для покупок нужен отдельный вход покупателя.</small>
+        <button class="primary">Войти</button>
+      </form>
+      <p id="message" role="status"></p>
+      <div id="ops" hidden>
+        <div class="buttons"><button class="primary" id="run">Запустить сверку</button><button id="refresh">Обновить</button></div>
+        <h3>Последние запуски</h3>
+        <div id="runs"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Две покупки одновременно</h2>
+      <p>Выберите два неоплаченных заказа. Денег должно хватать на каждый по отдельности, но не на оба вместе. Например, при балансе $100 и двух заказах по $80 пройдёт одна оплата и останется $20.</p>
+      <form id="check">
+        <label for="race-token">Токен покупателя · SHOP_BUYER_TOKEN</label>
+        <input type="password" id="race-token" autocomplete="off" required>
+        <small>Если вы уже вошли в магазин в этой вкладке, заказы загрузятся автоматически.</small>
+        <button>Проверить заказы</button>
+      </form>
+      <p id="race-note" role="status"></p>
+      <div id="orders" hidden>
+        <h3 id="balance"></h3>
+        <fieldset id="order-list"></fieldset>
+        <p id="estimate" role="status"></p>
+        <div class="buttons"><button id="pay" class="primary" disabled>Оплатить одновременно</button><button id="reload">Обновить заказы</button></div>
+        <div id="results" role="status"></div>
+      </div>
+      <small>Здесь проходят настоящие списания с тестового баланса. Для нового запуска понадобятся два неоплаченных заказа.</small>
+    </section>
+  </div>
+</main></body></html>

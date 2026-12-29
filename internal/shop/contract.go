@@ -28,6 +28,7 @@ type Delivery struct {
 }
 
 type Commands interface {
+	CreateOrder(ctx context.Context, ownerID, key, name string, cents int64) (Order, bool, error)
 	CreateTopup(ctx context.Context, ownerID, key string, cents int64, currency string) (topupID string, status int, err error)
 	Accept(ctx context.Context, event Delivery, signedAt, receivedAt time.Time, bodySHA256 [32]byte) (duplicate bool, err error)
 }

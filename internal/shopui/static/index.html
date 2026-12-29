@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/assets/style.css">
   <script type="module" src="/assets/app.mjs"></script>
 </head>
-<body>
+<body{{if .Test}} data-peer-port="{{.Port}}"{{end}}>
   <div id="app"></div>
   <noscript>Для работы магазина включите JavaScript.</noscript>
 </body>

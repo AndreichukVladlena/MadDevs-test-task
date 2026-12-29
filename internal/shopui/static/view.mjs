@@ -1,3 +1,5 @@
+import { orderError } from './client.mjs';
+
 const integer = new Intl.NumberFormat('ru-RU');
 const decimalSeparator = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1 })
   .formatToParts(0).find(({ type }) => type === 'decimal').value;
@@ -109,7 +111,7 @@ const topupStatuses = new Map([
 
 const renderedTopups = new WeakMap();
 
-function updateTopup(row, topup) {
+function updateTopup(row, topup, demo) {
   const { status, created_at, credited_at, long_pending, age_seconds, needs_review } = topup;
   const previous = renderedTopups.get(row);
   if (previous && Object.keys(topup).every(key => previous[key] === topup[key])) return;
@@ -130,6 +132,16 @@ function updateTopup(row, topup) {
   }
   if (credited_at) credited.replaceChildren('Зачислено ', time(credited_at));
   credited.hidden = !credited_at;
+
+  if (demo && previous?.status !== status) {
+    row.querySelector('.pending-help')?.remove();
+    if (status === 'pending') {
+      const help = element('p', { class: 'pending-help' },
+        'В тестовом магазине платёж подтверждает оператор. Сверьте сумму и нажмите «Подтвердить». Если платёж уже подтверждён, дождитесь зачисления. ',
+        demo.operatorLink(topup.topup_id));
+      row.append(help);
+    }
+  }
 
   // Preserve the open disclosure and any selection in its unchanged references.
   if (!previous || previous.payment_id !== topup.payment_id || previous.run_id !== topup.run_id ||
@@ -166,7 +178,81 @@ function createMovement(movement) {
     ));
 }
 
-export function mount(root, client) {
+function orderDialog(client, locked) {
+  const open = button('+ Создать заказ', 'button outline add-order');
+  open.setAttribute('aria-haspopup', 'dialog');
+  const name = element('input', {
+    id: 'order-name', type: 'text', placeholder: 'Наушники', autocomplete: 'off',
+    autofocus: '', required: '', 'aria-describedby': 'name-hint',
+  });
+  const price = element('input', {
+    id: 'order-price', type: 'text', placeholder: '80,00', autocomplete: 'off',
+    required: '', inputmode: 'decimal', 'aria-describedby': 'price-hint',
+  });
+  const error = element('p', { role: 'alert', id: 'order-error' });
+  const cancel = button('Отмена', 'button quiet');
+  const submit = button('Создать', 'button primary', 'submit');
+  const form = element('form', { novalidate: '' },
+    element('h2', { id: 'create-title' }, 'Создать заказ'),
+    element('label', { for: name.id }, 'Название заказа'), name,
+    element('p', { class: 'meta', id: 'name-hint' }, 'До 120 символов'),
+    element('label', { for: price.id }, 'Стоимость в USD'), price,
+    element('p', { class: 'meta', id: 'price-hint' }, 'От 0,01 до 1 000 000,00 USD'),
+    error, element('div', { class: 'dialog-actions' }, cancel, submit));
+  const dialog = element('dialog', { class: 'panel order-dialog', 'aria-labelledby': 'create-title' }, form);
+
+  function clearError() {
+    error.textContent = '';
+    for (const field of [name, price]) {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-errormessage');
+    }
+  }
+  open.addEventListener('click', event => {
+    if (event.detail > 1 || locked()) return;
+    form.reset();
+    clearError();
+    dialog.showModal();
+  });
+  form.addEventListener('input', clearError);
+  cancel.addEventListener('click', () => { if (!locked()) dialog.close(); });
+  dialog.addEventListener('cancel', event => { if (locked()) event.preventDefault(); });
+  let submitting = false;
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (locked() || !dialog.open) return;
+    const problem = orderError(name.value, price.value);
+    if (problem) {
+      const field = problem.field === 'name' ? name : price;
+      error.textContent = problem.message;
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-errormessage', error.id);
+      field.focus();
+      return;
+    }
+    submitting = true;
+    client.createOrder(name.value, price.value);
+  });
+  function render({ snapshot, busy, retry, notice }) {
+    unavailable(open, locked());
+    if (!dialog.open) return;
+    name.readOnly = price.readOnly = Boolean(busy);
+    unavailable(submit, Boolean(busy));
+    unavailable(cancel, Boolean(busy));
+    submit.textContent = busy ? 'Создаём…' : 'Создать';
+    if (busy || (snapshot && !submitting)) return;
+    submitting = false;
+    if (snapshot && !retry && notice?.type === 'error') {
+      error.textContent = notice.message;
+      return;
+    }
+    dialog.close();
+    form.reset();
+  }
+  return { open, dialog, render };
+}
+
+export function mount(root, client, demo) {
   let state = {};
   const commandsLocked = () => !state.snapshot || Boolean(state.busy || state.retry);
   const tokenInput = element('input', {
@@ -177,7 +263,8 @@ export function mount(root, client) {
   const login = element('form', { class: 'panel login', 'aria-labelledby': 'login-title' },
     element('h1', { id: 'login-title' }, 'Вход в магазин'),
     element('p', { id: 'login-hint', class: 'lede' },
-      'Введите токен покупателя, чтобы открыть баланс, заказы и историю операций.'),
+      demo ? 'Введите SHOP_BUYER_TOKEN из .env. Вход сохранится на час в этой вкладке.' :
+        'Введите токен покупателя, чтобы открыть баланс, заказы и историю операций.'),
     element('label', { for: tokenInput.id }, 'Токен покупателя'), tokenInput, loginButton);
 
   login.addEventListener('submit', event => {
@@ -189,10 +276,28 @@ export function mount(root, client) {
   });
 
   const logout = button('Выйти', 'button quiet');
-  logout.addEventListener('click', () => client.logout());
+  logout.addEventListener('click', () => {
+    demo?.logout('buyer');
+    client.logout();
+  });
   const refresh = button('Обновить', 'button outline refresh');
-  refresh.addEventListener('click', () => {
-    if (state.snapshot && !state.refreshing && !state.busy) client.refresh();
+  const progress = element('span', { class: 'refresh-result', role: 'status', 'aria-atomic': 'true' });
+  let manualRead = null;
+  refresh.addEventListener('click', async () => {
+    if (!state.snapshot || manualRead || state.busy) return;
+    const read = client.refresh();
+    if (!read) {
+      progress.textContent = 'Сервис просит подождать. Повторите позже.';
+      return;
+    }
+    manualRead = read;
+    progress.textContent = 'Обновляем…';
+    await read;
+    if (manualRead !== read) return;
+    manualRead = null;
+    unavailable(refresh, Boolean(state.busy));
+    progress.textContent = state.stale ? 'Не удалось обновить' :
+      'Обновлено в ' + new Date().toLocaleTimeString('ru-RU');
   });
   const freshness = element('p', { class: 'freshness', role: 'status' });
   const notice = element('p', { class: 'notice', role: 'status', 'aria-atomic': 'true' });
@@ -232,9 +337,12 @@ export function mount(root, client) {
   });
 
   const orders = listSection('orders-title', 'Заказы', 'Заказов пока нет.');
+  const creation = orderDialog(client, commandsLocked);
+  orders.section.prepend(element('div', { class: 'row-title orders-heading' },
+    orders.section.firstElementChild, creation.open));
   const topups = listSection('topups-title', 'Пополнения', 'Пополнений пока нет.');
   const movements = listSection('movements-title', 'История баланса', 'Движений по балансу пока нет.');
-  const toolbar = element('div', { class: 'toolbar', hidden: '' }, refresh, logout);
+  const toolbar = element('div', { class: 'toolbar', hidden: '' }, progress, refresh, logout);
   const account = element('div', { class: 'account', hidden: '' },
     freshness,
     element('section', { class: 'hero', 'aria-labelledby': balanceHeading.id },
@@ -249,18 +357,20 @@ export function mount(root, client) {
       element('div', { class: 'header-content' },
         element('span', { class: 'brand' },
           element('span', { class: 'brand-mark', 'aria-hidden': 'true' }), 'Магазин'),
-        toolbar)),
+        ...(demo ? [demo.navigation('shop')] : []), toolbar)),
     element('main', { class: 'main' },
-      element('div', { class: 'feedback' }, notice, retryPanel), login, account),
+      element('div', { class: 'feedback' }, notice, retryPanel), login, account), creation.dialog,
   );
 
-  function createOrder({ order_id }) {
+  function createOrder({ order_id, name, number }) {
     const pay = button('Оплатить', 'button outline');
     const orderLabel = element('summary', { id: `order-label-${order_id}` },
-      'Заказ № ' + order_id.slice(-6));
+      'Заказ № ' + number);
     const price = element('strong', { class: 'money', id: `order-price-${order_id}` });
-    pay.setAttribute('aria-describedby', `${price.id} ${orderLabel.id}`);
+    const title = element('bdi', { id: `order-name-${order_id}` }, name);
+    pay.setAttribute('aria-describedby', `${title.id} ${price.id} ${orderLabel.id}`);
     const row = element('li', { id: `order-${order_id}`, class: 'operation', tabindex: '-1' },
+      element('div', { class: 'row-title order-title' }, element('strong', {}, title), badge('Не оплачен', 'neutral')),
       element('div', { class: 'row-title' }, price, pay),
       element('details', { class: 'operation-details' }, orderLabel,
         element('p', { class: 'order-id meta' }, order_id)));
@@ -272,8 +382,10 @@ export function mount(root, client) {
   }
 
   function updateOrder(row, order) {
-    const [price, pay] = row.firstElementChild.children;
+    const [heading, controls] = row.children;
+    const [price, pay] = controls.children;
     const paid = order.status === 'paid';
+    heading.lastElementChild.hidden = paid;
     const formattedPrice = currencyAmount(order.price_cents, order.currency);
     if (price.textContent !== formattedPrice) price.textContent = formattedPrice;
     const label = paid ? 'Оплачено' : 'Оплатить';
@@ -289,6 +401,7 @@ export function mount(root, client) {
     state = nextState;
     const { snapshot, connecting, refreshing, stale, busy, retry, notice: message } = state;
 
+    creation.render(state);
     login.hidden = Boolean(snapshot);
     account.hidden = toolbar.hidden = !snapshot;
     loginButton.textContent = connecting ? 'Входим…' : 'Войти';
@@ -296,13 +409,27 @@ export function mount(root, client) {
     unavailable(loginButton, connecting);
     const paying = busy === 'pay' && !retry;
     const messageText = paying ? 'Оплачиваем заказ…' : message?.message ?? '';
-    if (notice.textContent !== messageText) notice.textContent = messageText;
+    const pendingId = demo && !stale && !busy && message?.topupId &&
+      snapshot?.topups.find(t => t.topup_id === message.topupId && t.status === 'pending')?.topup_id;
+    if (pendingId) {
+      // Keep the link focused while the buyer page polls the pending payment.
+      if (notice.dataset.topup !== pendingId) {
+        const link = demo.operatorLink(pendingId);
+        link.textContent = 'Перейти к подтверждению';
+        notice.replaceChildren('Пополнение сохранено. Подтвердите платёж у оператора. ', link);
+        notice.dataset.topup = pendingId;
+      }
+    } else if (notice.dataset.topup || notice.textContent !== messageText) {
+      delete notice.dataset.topup;
+      notice.textContent = messageText;
+    }
     notice.dataset.type = paying ? 'info' : message?.type ?? '';
 
     retryPanel.hidden = !snapshot || !retry;
     if (retry && snapshot) {
       const description = retry.kind === 'topup'
         ? `Пополнение на ${retry.amount} USD`
+        : retry.kind === 'order' ? `Создание заказа «${retry.name}» на ${retry.price} USD`
         : `Оплата заказа ${retry.orderId}`;
       if (retryMessage.textContent !== description) retryMessage.textContent = description;
       retryButton.textContent = busy ? 'Повторяем…' : 'Повторить запрос';
@@ -310,6 +437,8 @@ export function mount(root, client) {
     }
 
     if (!snapshot) {
+      manualRead = null;
+      progress.textContent = '';
       if (previous.snapshot) {
         submitted = needsNewAmount = false;
         amount.value = '';
@@ -329,7 +458,8 @@ export function mount(root, client) {
     const freshnessText = stale ? 'Данные устарели. Показан последний полученный снимок.' : '';
     if (freshness.textContent !== freshnessText) freshness.textContent = freshnessText;
     refresh.setAttribute('aria-busy', String(refreshing));
-    unavailable(refresh, Boolean(refreshing || busy));
+    if (stale || busy || previous.stale) progress.textContent = '';
+    unavailable(refresh, Boolean(manualRead || busy));
     if (submitted && previous.busy === 'topup' && !busy && !retry && message?.type !== 'error') {
       amount.value = '';
       submitted = false;
@@ -339,7 +469,7 @@ export function mount(root, client) {
     topupButton.textContent = busy === 'topup' && !retry ? 'Отправляем…' : 'Пополнить';
 
     updateList(orders, snapshot.orders, order => `order-${order.order_id}`, createOrder, updateOrder);
-    updateList(topups, snapshot.topups, topup => `topup-${topup.topup_id}`, createTopup, updateTopup);
+    updateList(topups, snapshot.topups, topup => `topup-${topup.topup_id}`, createTopup, (row, item) => updateTopup(row, item, demo));
     // Ledger entries are immutable. Reusing the rows keeps operation links and disclosures focused.
     updateList(movements, snapshot.movements, movement => `movement-${movement.movement_id}`, createMovement);
 
@@ -350,7 +480,7 @@ export function mount(root, client) {
     if (!retry && active === retryButton) {
       const previousRetry = previous.retry;
       const order = document.getElementById(`order-${previousRetry?.orderId}`);
-      (previousRetry?.kind === 'topup' ? topupButton : order?.querySelector('button') ?? balanceHeading)
+      (previousRetry?.kind === 'topup' ? topupButton : previousRetry?.kind === 'order' ? creation.open : order?.querySelector('button') ?? balanceHeading)
         .focus();
     }
   };

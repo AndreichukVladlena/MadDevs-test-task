@@ -72,9 +72,8 @@ async function exercise(browser) {
     const original = posts.at(-1);
     const count = posts.length;
     await page.reload();
-    await token.waitFor();
-    assert.equal(await amount.isVisible(), false);
-    await login();
+    await amount.waitFor();
+    assert.equal(await token.isVisible(), false);
     await retry.waitFor();
     assert.equal(posts.length, count);
     assert.equal(await topup.getAttribute("aria-disabled"), "true");
@@ -85,7 +84,10 @@ async function exercise(browser) {
     assert.deepEqual(posts.at(-1), original);
   }
 
-  for (const resource of ["/", "/assets/app.mjs", "/assets/client.mjs", "/assets/style.css"]) {
+  const operatorPage = await fetch(mock + "/");
+  assert.equal(operatorPage.status, 200);
+  assert.match(await operatorPage.text(), /Панель оператора/);
+  for (const resource of ["/assets/app.mjs", "/assets/client.mjs", "/assets/style.css"]) {
     const absent = await fetch(mock + resource);
     assert.equal(absent.status, 404);
     assert.equal((await absent.json()).error.code, "not_found");
@@ -98,7 +100,14 @@ async function exercise(browser) {
   await notice("Токен не принят");
   await login();
   await balance("0");
+  assert.equal(await page.getByRole("link", {name:"Панель тестирования"}).getAttribute("href"), "/demo");
+  await page.reload();
+  await balance("0");
   assert.equal(await button("Оплатить").count(), 2);
+  const refreshed = page.waitForResponse(r => r.url() === shop + "/api/me");
+  await button("Обновить").click();
+  assert.equal((await refreshed).status(), 200);
+  await page.getByText(/Обновлено в/).waitFor();
   await screenshot("start");
   for (const value of ["", "0", "-1", "1,005", "1000000.01"]) {
     await submit(value);
@@ -110,6 +119,8 @@ async function exercise(browser) {
 
   await submit("100");
   await page.getByText("Ожидает подтверждения", {exact:true}).waitFor();
+  await page.locator(".notice a").filter({hasText:"Перейти к подтверждению"}).waitFor();
+  await page.locator(".pending-help").filter({hasText:"Подтвердить"}).waitFor();
   await updated();
   // Repeat after the response, when an in-flight lock alone no longer helps.
   await topup.evaluate(b => b.click());
@@ -124,6 +135,7 @@ async function exercise(browser) {
   assert.equal(await amount.inputValue(), "12,34");
   await confirm(first.payment_id, "succeeded", "send");
   await balance("100");
+  assert.equal(await page.locator(".pending-help:visible, .notice a").count(), 0);
   assert.equal((await me()).topups.length, 1);
   assert(await page.locator("[id^=topup-].operation details").first().evaluate(el => el.open));
   await page.locator("[id^=topup-].operation summary").first().click();
@@ -194,6 +206,71 @@ async function exercise(browser) {
   await page.locator(".operation summary").first().click();
   await width(320);
   await screenshot("small");
+  const openOrder = button("+ Создать заказ");
+  const dialog = page.getByRole("dialog", {name:"Создать заказ"});
+  const name = dialog.getByLabel("Название заказа");
+  const price = dialog.getByLabel("Стоимость в USD");
+  const focused = async field => assert(await field.evaluate(e => e === document.activeElement));
+  const count = posts.length;
+  await openOrder.click();
+  await focused(name);
+  await name.fill("Отмена");
+  await button("Отмена").click();
+  await focused(openOrder);
+  await openOrder.click();
+  assert.equal(await name.inputValue(), "");
+  await page.keyboard.press("Escape");
+  await focused(openOrder);
+  await openOrder.click();
+  await width(320);
+  await screenshot("order");
+  await price.fill("1");
+  for (const value of ["   ", "\u200B\u200D", "\u0301", "\u2800\u3164"]) {
+    await name.fill(value);
+    await button("Создать").click();
+    await focused(name);
+    await dialog.getByRole("alert").filter({hasText:/название/i}).waitFor();
+  }
+  const title = "<img src=x onerror=alert(1)>" + "Я".repeat(90);
+  await name.fill(title);
+  for (const value of ["", "0", "1.005", "1e2", "1000000.01"]) {
+    await price.fill(value);
+    await button("Создать").click();
+    await focused(price);
+    assert.equal(await price.getAttribute("aria-invalid"), "true");
+  }
+  assert.equal(posts.length, count);
+  await price.fill("80,00");
+  await button("Создать").dblclick();
+  await dialog.waitFor({state:"hidden"});
+  await updated();
+  assert.equal(posts.length, count + 1);
+  const created = (await me()).orders[0];
+  const row = page.locator("#order-" + created.order_id);
+  await row.getByText(title, {exact:true}).waitFor();
+  assert.equal(await row.locator("img").count(), 0);
+  await row.getByText("Не оплачен", {exact:true}).waitFor();
+  await row.getByText("80,00 USD", {exact:true}).waitFor();
+  await row.getByText("Заказ № " + created.number).waitFor();
+  assert(await row.getByRole("button", {name:"Оплатить"}).isEnabled());
+  await width(320);
+  await screenshot("order-created");
+  await loseResponse(shop + "/api/orders", 201);
+  await openOrder.click();
+  await name.fill(title);
+  await price.fill("80.00");
+  await price.press("Enter");
+  await retry.waitFor();
+  await replay();
+  const finalOrders = (await me()).orders;
+  assert.equal(finalOrders.length, 4);
+  assert.equal(finalOrders[0].name, created.name);
+  assert.notEqual(finalOrders[0].number, created.number);
+  assert.notEqual(finalOrders[0].order_id, created.order_id);
+  await row.waitFor();
+  await balance("90");
+  console.log("OK диалог, отмена, Escape, ошибки, фокус, два одинаковых заказа и потеря ответа");
+
   await button("Выйти").click();
   await token.waitFor();
   assert.equal(await page.locator(".operation").count(), 0);

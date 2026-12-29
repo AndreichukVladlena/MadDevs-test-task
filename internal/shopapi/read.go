@@ -26,6 +26,8 @@ type topupView struct {
 }
 
 type orderView struct {
+	Number     string `json:"number"`
+	Name       string `json:"name"`
 	ID         string `json:"order_id"`
 	PriceCents string `json:"price_cents"`
 	Currency   string `json:"currency"`
@@ -108,10 +110,10 @@ func readSnapshot(ctx context.Context, db *sql.DB, ownerID string, now time.Time
 		return snapshot{}, err
 	}
 	v.Orders, err = readList(ctx, tx, `
-SELECT id::text, price::text, status FROM shop.orders
-WHERE owner_id = $1 ORDER BY id`, ownerID, func(row *sql.Rows) (orderView, error) {
+SELECT id::text, number::text, name, price::text, status FROM shop.orders
+WHERE owner_id = $1 ORDER BY number DESC`, ownerID, func(row *sql.Rows) (orderView, error) {
 		order := orderView{Currency: shopCurrency}
-		err := row.Scan(&order.ID, &order.PriceCents, &order.Status)
+		err := row.Scan(&order.ID, &order.Number, &order.Name, &order.PriceCents, &order.Status)
 		return order, err
 	})
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 
 	"maddevs.test/payments/internal/mockapi"
 	"maddevs.test/payments/internal/operator"
+	"maddevs.test/payments/internal/panel"
 )
 
 const mockWebhookURL = "http://shop:8080/webhooks/mock"
@@ -67,7 +68,10 @@ func decodeMockSecret(name, value string) ([]byte, error) {
 }
 
 func mockHandler(check func(context.Context) error, service operator.Service, cfg mockConfig) http.Handler {
-	return handlerWithRoutes(check, func(mux *http.ServeMux) {
+	return handlerWithUI(check, cfg.testToken != "", func(mux *http.ServeMux) {
+		if cfg.testToken != "" {
+			panel.Register(mux, false)
+		}
 		mockapi.Register(mux, service, cfg.serviceToken, cfg.testToken)
 	})
 }

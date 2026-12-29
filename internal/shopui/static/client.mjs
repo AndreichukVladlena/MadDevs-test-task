@@ -1,5 +1,5 @@
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const MAX_TOPUP_CENTS = "100000000";
+const MAX_AMOUNT_CENTS = "100000000";
 const POLL_INTERVAL = 1000;
 const REQUEST_TIMEOUT = 5000;
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
@@ -22,7 +22,8 @@ const COMMAND_ERRORS = new Map([
   ["key_conflict", "Этот ключ уже использован для команды с другими параметрами."],
   ["not_found", "Заказ не найден."],
   ["balance_limit_exceeded", "Сумма превышает допустимый остаток с учётом ожидающих пополнений."],
-  ["invalid_amount", "Сумма пополнения отклонена."],
+  ["invalid_amount", "Сумма отклонена."],
+  ["invalid_name", "Проверьте название заказа."],
   ["forbidden", "Действие недоступно покупателю."],
 ]);
 
@@ -30,13 +31,26 @@ function normalizeAmount(amount) {
   if (typeof amount !== "string" || !/^[0-9]+(?:[.,][0-9]{1,2})?$/.test(amount)) return null;
   const [whole, fraction = ""] = amount.split(/[.,]/);
   const cents = (whole + fraction.padEnd(2, "0")).replace(/^0+/, "");
-  if (!cents || cents.length > MAX_TOPUP_CENTS.length ||
-      (cents.length === MAX_TOPUP_CENTS.length && cents > MAX_TOPUP_CENTS)) return null;
+  if (!cents || cents.length > MAX_AMOUNT_CENTS.length ||
+      (cents.length === MAX_AMOUNT_CENTS.length && cents > MAX_AMOUNT_CENTS)) return null;
   const digits = cents.padStart(3, "0");
   return digits.slice(0, -2) + "." + digits.slice(-2);
 }
 
+export function orderError(name, price) {
+  if (typeof name !== "string" || [...name.trim()].length > 120 ||
+      !/(?![\p{Default_Ignorable_Code_Point}\u2800])[\p{L}\p{N}\p{P}\p{S}]/u.test(name) ||
+      /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029\ufffd]/u.test(name)) {
+    return { field: "name", message: "Введите название в одну строку, до 120 символов. Нужен хотя бы один видимый знак." };
+  }
+  if (normalizeAmount(price) === null) {
+    return { field: "price", message: "Введите стоимость от 0,01 до 1 000 000,00 USD, до двух знаков после запятой." };
+  }
+  return null;
+}
+
 function commandParameters(command) {
+  if (command.kind === "order") return { kind: "order", name: command.name, price: command.price };
   return command.kind === "topup"
     ? { kind: "topup", amount: command.amount }
     : { kind: "pay", orderId: command.orderId };
@@ -50,9 +64,9 @@ function parseSavedCommand(raw) {
     return null;
   }
   if (typeof command?.key !== "string" || !UUID_V4.test(command.key)) return null;
-  const valid = command.kind === "topup"
-    ? normalizeAmount(command.amount) !== null
-    : command.kind === "pay" && typeof command.orderId === "string" && UUID_V4.test(command.orderId);
+  const valid = (command.kind === "order" && !orderError(command.name, command.price)) ||
+    (command.kind === "topup" && normalizeAmount(command.amount) !== null) ||
+    (command.kind === "pay" && typeof command.orderId === "string" && UUID_V4.test(command.orderId));
   if (!valid) return null;
   const saved = { ...commandParameters(command), key: command.key };
   if (Number.isSafeInteger(command.retryAfter) && command.retryAfter > 0) {
@@ -154,9 +168,10 @@ export function createClient({
       headers["Content-Type"] = "application/json";
       headers["Idempotency-Key"] = command.key;
       options.method = "POST";
-      options.body = command.kind === "topup"
-        ? JSON.stringify({ amount: command.amount, currency: "USD" })
-        : "{}";
+      const payload = {};
+      if (command.kind === "order") Object.assign(payload, { name: command.name, price: command.price });
+      if (command.kind === "topup") Object.assign(payload, { amount: command.amount, currency: "USD" });
+      options.body = JSON.stringify(payload);
     }
     try {
       const response = await send(path, options);
@@ -261,9 +276,11 @@ export function createClient({
   }
 
   async function sendCommand(active, command, isRetry) {
-    const path = command.kind === "topup"
-      ? "/api/topups"
-      : "/api/orders/" + command.orderId + "/pay";
+    const path = {
+      order: "/api/orders",
+      topup: "/api/topups",
+      pay: "/api/orders/" + command.orderId + "/pay",
+    }[command.kind];
     let response;
     try {
       response = await request(active, path, command);
@@ -300,6 +317,10 @@ export function createClient({
         topupId: body?.topup_id,
         message: "Пополнение сохранено. Статус платежа появится в списке пополнений.",
       };
+    }
+    if (command.kind === "order" && (status === 201 || status === 200)) {
+      resolveCommand(active);
+      return { type: "success", message: status === 201 ? "Заказ создан." : "Заказ уже сохранён." };
     }
     if (command.kind === "pay" && status === 200) {
       resolveCommand(active);
@@ -402,6 +423,15 @@ export function createClient({
         return;
       }
       return beginCommand({ kind: "topup", amount });
+    },
+    createOrder(name, price) {
+      if (!session || state.connecting || state.busy) return;
+      const error = orderError(name, price);
+      if (error) {
+        update({ notice: { type: "error", message: error.message } });
+        return;
+      }
+      return beginCommand({ kind: "order", name: name.trim(), price: normalizeAmount(price) });
     },
     pay(orderId) {
       if (!session || state.connecting || state.busy) return;

@@ -46,6 +46,7 @@ func Register(mux *http.ServeMux, service operator.Service, serviceToken, testTo
 	register("POST", "/payments", serviceToken, testToken, a.create)
 	register("POST", "/payments/lookup", serviceToken, testToken, a.lookup)
 	if testToken != "" {
+		register("GET", "/test/dashboard", testToken, serviceToken, a.dashboard)
 		register("POST", "/test/payments/{payment_id}/status", testToken, serviceToken, a.setStatus)
 		register("POST", "/test/events/{event_id}/deliver", testToken, serviceToken, a.deliver)
 		register("PUT", "/test/faults", testToken, serviceToken, a.setFaults)

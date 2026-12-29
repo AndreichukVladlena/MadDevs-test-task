@@ -2,6 +2,8 @@ SET LOCAL ROLE mock_app;
 SET LOCAL search_path = mock;
 DO $$
 BEGIN
+    PERFORM pg_temp.expect_error('42501', 'SELECT * FROM shop.orders');
+    PERFORM pg_temp.expect_error('42501', 'INSERT INTO shop.orders DEFAULT VALUES');
     PERFORM pg_temp.expect_error('42501', 'UPDATE mock_payments SET amount = 1');
     PERFORM pg_temp.expect_error('42501', 'UPDATE mock_events SET body = body');
     PERFORM pg_temp.expect_error('42501', 'UPDATE mock_events SET status = status');

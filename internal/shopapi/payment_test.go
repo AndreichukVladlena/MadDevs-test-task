@@ -213,8 +213,9 @@ VALUES ('`+paymentMovement+`', '`+testOwner+`', -8000, now(), 'order', '`+paymen
 
 	after := getMe()
 	if after.OwnerID != testOwner || after.BalanceCents != "2000" || len(after.Orders) != 2 ||
-		after.Orders[0] != (orderView{ID: paymentOrder, PriceCents: "8000", Currency: "USD", Status: "paid"}) ||
-		after.Orders[1].ID != secondPaymentOrder || after.Orders[1].Status != "unpaid" || len(after.Movements) != 1 {
+		after.Orders[0] != (orderView{ID: secondPaymentOrder, Number: "222222", Name: "Тестовый заказ", PriceCents: "8000", Currency: "USD", Status: "unpaid"}) ||
+		after.Orders[1] != (orderView{ID: paymentOrder, Number: "222221", Name: "Тестовый заказ", PriceCents: "8000", Currency: "USD", Status: "paid"}) ||
+		len(after.Movements) != 1 {
 		t.Fatalf("unexpected snapshot after debit: %+v", after)
 	}
 	m := after.Movements[0]

@@ -2,6 +2,7 @@ package shopapi
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -20,8 +21,13 @@ const (
 )
 
 type testCommands struct {
+	order  func(context.Context, string, string, string, int64) (shop.Order, bool, error)
 	create func(context.Context, string, string, int64, string) (string, int, error)
 	accept func(context.Context, shop.Delivery, time.Time, time.Time, [32]byte) (bool, error)
+}
+
+func (c testCommands) CreateOrder(ctx context.Context, owner, key, name string, cents int64) (shop.Order, bool, error) {
+	return c.order(ctx, owner, key, name, cents)
 }
 
 func (c testCommands) CreateTopup(ctx context.Context, owner, key string, cents int64, currency string) (string, int, error) {
@@ -183,5 +189,42 @@ func TestCreatePassesCurrencyAndMapsCommandErrors(t *testing.T) {
 				t.Fatal("expected command execution without Location on failure")
 			}
 		})
+	}
+}
+
+func TestCreateOrder(t *testing.T) {
+	mux := http.NewServeMux()
+	commands := testCommands{order: func(_ context.Context, owner, key, name string, cents int64) (shop.Order, bool, error) {
+		if owner != testOwner || key != testKey || name != "Наушники" || cents != 1230 {
+			t.Fatal("wrong order command")
+		}
+		return shop.Order{ID: paymentOrder, Number: "222221", Name: name, PriceCents: cents, Status: "unpaid"}, true, nil
+	}}
+	Register(mux, nil, commands, Config{OwnerID: testOwner, BuyerToken: testToken})
+	const path = "/api/orders"
+	const valid = `{"name":" Наушники ","price":"12,3"}`
+	post := func(body string) *http.Request { return buyerRequest("POST", path, body) }
+	for _, body := range []string{
+		`{}`, `{"name":"A","price":1}`, `{"name":"A","price":"1","name":"B"}`,
+		`{"name":"A","price":"1","owner_id":"other"}`, valid + "{}",
+	} {
+		expectError(t, servePaymentTest(mux, post(body)), 400, "invalid_request")
+	}
+	for _, name := range []string{`\u0000`, `\u202eA`, `\ud800`, "  ", "\u200b\u200d", "\u0301", strings.Repeat("я", 121)} {
+		expectError(t, servePaymentTest(mux, post(`{"name":"`+name+`","price":"1"}`)), 422, "invalid_name")
+	}
+	req := post(valid)
+	req.Header.Add("Idempotency-Key", testKey)
+	expectError(t, servePaymentTest(mux, req), 400, "invalid_key")
+	req = post(valid)
+	req.Header.Del("Content-Type")
+	expectError(t, servePaymentTest(mux, req), 415, "unsupported_media_type")
+	expectError(t, servePaymentTest(mux, buyerRequest("POST", path+"?owner_id=other", valid)), 400, "invalid_request")
+	w := servePaymentTest(mux, post(valid))
+	var order orderView
+	if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &order) != nil || order.ID != paymentOrder ||
+		order.Number != "222221" || order.Name != "Наушники" || order.PriceCents != "1230" ||
+		order.Currency != "USD" || order.Status != "unpaid" {
+		t.Fatalf("unexpected order response %d %s", w.Code, w.Body)
 	}
 }

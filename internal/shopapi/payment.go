@@ -47,13 +47,8 @@ SELECT EXISTS (SELECT 1 FROM shop.orders WHERE owner_id = $1 AND id = $2)`, owne
 		return
 	}
 
-	if !isJSON(r) {
-		writeError(w, 415, "unsupported_media_type")
-		return
-	}
-	keys := r.Header.Values("Idempotency-Key")
-	if len(keys) != 1 || !uuidV4.MatchString(keys[0]) {
-		writeError(w, 400, "invalid_key")
+	key, ok := commandKey(w, r)
+	if !ok {
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -62,7 +57,7 @@ SELECT EXISTS (SELECT 1 FROM shop.orders WHERE owner_id = $1 AND id = $2)`, owne
 		return
 	}
 
-	result, err := payments.PayOrder(ctx, ownerID, id, keys[0])
+	result, err := payments.PayOrder(ctx, ownerID, id, key)
 	switch {
 	case errors.Is(err, shop.ErrOrderNotFound):
 		writeError(w, 404, "not_found")

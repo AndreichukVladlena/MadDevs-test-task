@@ -568,3 +568,35 @@ test("ограничивает фоновые повторы чтения пос
   await h.client.refresh();
   assert.equal(h.state().stale, false);
 });
+
+test("создание заказа повторяет исходный ключ и цену только по команде владельца", async () => {
+  const h = harness();
+  h.enqueue(response(200, snapshot()));
+  await h.client.login(TOKEN);
+  for (const [name, price] of [[" ", "1"], ["\u200B\u200D", "1"], ["\u0301", "1"], ["a\nb", "1"], ["я".repeat(121), "1"], ["A", "1.005"]]) {
+    await h.client.createOrder(name, price);
+  }
+  assert.equal(h.posts().length, 0);
+  h.enqueue(response(503), response(200, snapshot()));
+  await Promise.all([h.client.createOrder(" Наушники ", "80,0"), h.client.createOrder("Наушники", "80")]);
+  assert.equal(h.posts().length, 1);
+  const original = h.posts()[0];
+  assert.equal(original.path, "/api/orders");
+  assert.deepEqual(JSON.parse(original.body), {name:"Наушники", price:"80.00"});
+  const reloaded = h.makeClient();
+  h.enqueue(response(200, snapshot({owner_id: OTHER_OWNER})), response(200, snapshot()));
+  await reloaded.client.login(OTHER_TOKEN);
+  assert.equal(reloaded.state().retry, null);
+  await reloaded.client.login(TOKEN);
+  assert.equal(reloaded.state().retry.name, "Наушники");
+  assert.equal(h.posts().length, 1);
+  h.enqueue(response(200), response(200, snapshot()));
+  await reloaded.client.retry();
+  assert.equal(h.posts()[1].body, original.body);
+  assert.deepEqual(h.posts()[1].headers, original.headers);
+  assert.equal(h.values.size, 0);
+  h.enqueue(response(201), response(200, snapshot()));
+  await reloaded.client.createOrder("Наушники", "80.00");
+  assert.equal(h.posts()[2].body, original.body);
+  assert.notEqual(h.posts()[2].headers["Idempotency-Key"], original.headers["Idempotency-Key"]);
+});

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Панель оператора · Тестовый режим</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/panel/style.css">
+  <script type="module" src="/panel/operator.mjs"></script>
+</head>
+<body data-peer-port="{{.Port}}">
+<header><div class="wrap bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Панель оператора</div>
+  <span class="sandbox">Тестовый режим</span>
+  <nav class="sections" aria-label="Разделы"></nav>
+  <div class="buttons" id="nav" hidden><button id="refresh" class="outline">Обновить</button><button id="logout" class="quiet">Выйти</button></div>
+</div></header>
+<main class="wrap">
+  <form class="card login" id="login">
+    <h1>Вход оператора</h1>
+    <p>Подтверждайте платежи магазина и проверяйте доставку вебхуков.</p>
+    <label for="token">Токен оператора</label>
+    <input id="token" type="password" required autocomplete="off" spellcheck="false">
+    <small>Значение MOCK_TEST_TOKEN из локального файла .env. Вход сохраняется на час в этой вкладке.</small>
+    <button class="primary">Войти</button>
+    <p role="alert" id="login-error"></p>
+  </form>
+  <div id="console" hidden>
+    <div class="section-bar">
+      <div class="tabs"><button id="payments-tab" aria-pressed="true">Платежи</button><button id="faults-tab" aria-pressed="false">Сбои</button></div>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <p id="warning" role="alert"></p>
+    <div id="payments" class="layout">
+      <section class="card list">
+        <div class="row"><h1>Платежи</h1><small id="sync"></small></div>
+        <label class="sr" for="search">Поиск по началу ID платежа или пополнения</label>
+        <input id="search" type="search" placeholder="ID платежа или пополнения" maxlength="36" autocomplete="off">
+        <div id="rows"></div>
+        <div id="pager" class="row" hidden><button id="prev">Назад</button><span id="page"></span><button id="next">Далее</button></div>
+      </section>
+      <section id="empty" class="card empty"><span class="mark" aria-hidden="true"></span><h2>Выберите платёж</h2><p>Создайте пополнение в магазине. Оно появится здесь автоматически.</p></section>
+      <div id="choice" hidden>
+        <section class="card">
+          <div class="row"><span class="eyebrow">Сумма платежа</span><span id="status"></span></div>
+          <h2 class="amount" id="amount"></h2>
+          <dl><dt>Платёж</dt><dd id="pid"></dd><dt>Пополнение</dt><dd id="tid"></dd></dl>
+          <fieldset id="actions">
+            <label for="delivery">Доставка вебхука</label>
+            <select id="delivery">
+              <option value="send">Отправить сразу</option>
+              <option value="hold">Задержать до ручной отправки</option>
+              <option value="drop">Пропустить уведомление</option>
+            </select>
+            <p id="hint"></p>
+            <div class="buttons">
+              <button data-result="succeeded" class="primary">Подтвердить</button>
+              <button data-result="failed" class="danger">Отклонить</button>
+              <button data-result="authorized">Авторизовать</button>
+            </div>
+            <small>Авторизация резервирует платёж без зачисления. Подтверждение и отказ окончательны.</small>
+          </fieldset>
+        </section>
+        <section class="card" id="history"><h2>Уведомления</h2><div id="events"></div></section>
+      </div>
+    </div>
+    <form class="card faults" id="faults" hidden>
+      <h1>Симуляция сбоев</h1>
+      <p>Настройки действуют на весь мок до сброса или перезапуска.</p>
+      <label for="create">Ответ при создании платежа</label>
+      <select id="create"><option value="normal">Обычный ответ</option><option value="disconnect">Оборвать соединение после записи</option><option value="wait">Задержать ответ до 4 секунд</option></select>
+      <label for="lookup">Поиск платежей при сверке</label>
+      <select id="lookup"><option value="normal">Обычный ответ</option><option value="timeout">Таймаут</option><option value="limited">HTTP 429 · Слишком много запросов</option><option value="unavailable">HTTP 503 · Недоступен</option><option value="omit_last">Пропустить последний платёж</option></select>
+      <label for="batches">Сколько успешных партий пропустить перед сбоем</label><input id="batches" type="number" min="0" max="100000" required>
+      <label for="delay">Retry-After в секундах для 429 и 503</label><input type="number" min="0" max="3600" placeholder="Без заголовка" id="delay">
+      <label class="check"><input type="checkbox" id="retry"> Повторять временно неудачные доставки</label>
+      <div class="buttons"><button class="primary">Применить</button><button type="button" id="reset">Сбросить</button></div>
+    </form>
+  </div>
+</main>
+</body></html>

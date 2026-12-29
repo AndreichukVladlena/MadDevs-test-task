@@ -47,6 +47,7 @@ type DeliveryResult struct {
 }
 
 type Service interface {
+	Dashboard(ctx context.Context, page int, search string) ([]DashboardPayment, error)
 	Create(ctx context.Context, req CreateRequest) (payment Payment, created bool, err error)
 	Lookup(ctx context.Context, topupIDs []string) (LookupResult, error)
 	SetStatus(ctx context.Context, paymentID, status, delivery string, deliveryRetry bool) (StatusResult, error)

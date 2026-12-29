@@ -368,3 +368,60 @@ h2 {
 @media (max-height: 500px) {
   .feedback { position: static; }
 }
+
+.refresh-result { color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+.refresh-result:empty { display: none; }
+@media (max-width: 720px) {
+  .header-content { flex-wrap: wrap; padding-block: .7rem; }
+  .toolbar { flex-wrap: wrap; justify-content: flex-end; }
+  .toolbar:has(.refresh-result:not(:empty)) { margin-left: auto; }
+  .refresh-result { max-width: 12rem; }
+}
+
+.orders-heading { gap: .4rem; }
+.add-order { font-size: .9rem; padding-inline: .75rem; }
+.order-title { margin-bottom: .45rem; }
+.order-title strong { min-width: 0; }
+.order-dialog {
+  width: min(420px, calc(100% - 2rem));
+  padding: clamp(1.1rem, 5vw, 1.65rem);
+  color: inherit;
+  box-shadow: 0 16px 48px #29126026;
+}
+.order-dialog::backdrop { background: #19133370; }
+.order-dialog label { margin-top: 1.1rem; }
+.order-dialog .meta { margin-top: .35rem; }
+.order-dialog [aria-invalid="true"] { border-color: #b33149; }
+#order-error:not(:empty) { color: #8d293a; font-size: .9rem; margin-top: .85rem; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1.4rem; }
+@media (max-width: 360px) {
+  .add-order { font-size: .84rem; padding-inline: .5rem; }
+}
+
+.header-content { flex-wrap: wrap; padding-block: .7rem; }
+.sections { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-right: auto; }
+.sections a, .pending-help a {
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sections a:hover, .pending-help a:hover { text-decoration: underline; }
+.sections a { padding-block: .5rem; }
+.pending-help {
+  font-size: .88rem;
+  margin-top: .75rem;
+  padding: .8rem 1rem;
+  background: #f5f2ff;
+  color: #423965;
+  border-radius: 10px;
+}
+.pending-help a { display: block; margin-top: .4rem; }
+@media (max-width: 860px) {
+  .sections { order: 1; width: 100%; gap: .25rem 1rem; }
+  .sections a { padding-block: .35rem; }
+}
+@media (max-width: 410px) {
+  .sections { column-gap: .7rem; }
+  .sections a { font-size: .8rem; }
+}
+.notice a { font-weight: 650; }

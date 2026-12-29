@@ -38,7 +38,7 @@ type api struct {
 	now      func() time.Time
 }
 
-// Register mounts the stage 6 routes on the application's mux.
+// Register mounts buyer and webhook routes on the application's mux.
 func Register(mux *http.ServeMux, db *sql.DB, commands shop.Commands, cfg Config) {
 	cfg.WebhookSecret = bytes.Clone(cfg.WebhookSecret)
 	(&api{db: db, commands: commands, config: cfg, now: time.Now}).register(mux)
@@ -63,6 +63,7 @@ func registerRoute(mux *http.ServeMux, method, path string, handler http.Handler
 func (a *api) register(mux *http.ServeMux) {
 	registerRoute(mux, http.MethodGet, "/api/me", a.buyer(a.me))
 	registerRoute(mux, http.MethodGet, "/api/topups/{id}", a.buyer(a.getTopup))
+	registerRoute(mux, http.MethodPost, "/api/orders", a.buyer(a.createOrder))
 	registerRoute(mux, http.MethodPost, "/api/topups", a.buyer(a.createTopup))
 	registerRoute(mux, http.MethodPost, "/webhooks/mock", a.webhook)
 	for _, path := range []string{"/api", "/api/", "/webhooks", "/webhooks/"} {
@@ -114,14 +115,22 @@ func (a *api) getTopup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *api) createTopup(w http.ResponseWriter, r *http.Request) {
+func commandKey(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if !isJSON(r) {
 		writeError(w, 415, "unsupported_media_type")
-		return
+		return "", false
 	}
 	keys := r.Header.Values("Idempotency-Key")
 	if len(keys) != 1 || !uuidV4.MatchString(keys[0]) {
 		writeError(w, 400, "invalid_key")
+		return "", false
+	}
+	return keys[0], true
+}
+
+func (a *api) createTopup(w http.ResponseWriter, r *http.Request) {
+	key, ok := commandKey(w, r)
+	if !ok {
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
@@ -138,7 +147,7 @@ func (a *api) createTopup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Commands must compare the currency against any existing attempt first.
-	id, status, err := a.commands.CreateTopup(r.Context(), a.config.OwnerID, keys[0], cents, currency)
+	id, status, err := a.commands.CreateTopup(r.Context(), a.config.OwnerID, key, cents, currency)
 	if err != nil {
 		writeCommandError(w, err)
 		return

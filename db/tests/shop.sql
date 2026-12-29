@@ -13,6 +13,12 @@ BEGIN
         PERFORM pg_temp.expect_error('42501', format('TRUNCATE %I', t));
     END LOOP;
     PERFORM pg_temp.expect_error('42501', 'UPDATE orders SET price = 1');
+    PERFORM pg_temp.expect_error('42501', 'UPDATE orders SET name = name');
+    PERFORM pg_temp.expect_error('42501', 'UPDATE orders SET create_key = NULL');
+    PERFORM pg_temp.expect_error('42501', 'UPDATE orders SET owner_id = owner_id');
+    PERFORM pg_temp.expect_error('42501', 'DELETE FROM orders');
+    PERFORM pg_temp.expect_error('42501', $q$INSERT INTO orders(owner_id,price,status)
+        SELECT owner_id, 1, 'paid' FROM wallets$q$);
     PERFORM pg_temp.expect_error('42501', 'UPDATE topups SET amount = 1');
     PERFORM pg_temp.expect_error('42501', 'UPDATE inbox SET facts = facts');
     PERFORM pg_temp.expect_error('42501', 'UPDATE inbox SET body_sha256 = body_sha256');
@@ -143,6 +149,12 @@ BEGIN
         SELECT gen_random_uuid(), owner_id, -8000, now(), 'order', NULL, NULL, NULL, order_id, id
         FROM attempts$q$);
     UPDATE orders SET status = 'paid' WHERE id IN (SELECT order_id FROM attempts);
+    INSERT INTO orders(owner_id, name, price, create_key)
+    SELECT owner_id, 'Тест', 1, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' FROM wallets;
+    PERFORM pg_temp.expect_error('23505', $q$INSERT INTO orders(owner_id, name, price, create_key)
+        SELECT owner_id, name, price, create_key FROM orders WHERE create_key IS NOT NULL LIMIT 1$q$);
+    PERFORM pg_temp.expect_error('23514', $q$INSERT INTO orders(owner_id, name, price, create_key)
+        SELECT owner_id, ' ', 1, gen_random_uuid() FROM wallets$q$);
     UPDATE wallets SET balance = 2000 WHERE owner_id = '11111111-1111-4111-8111-111111111111';
 END $$;
 RESET ROLE;
