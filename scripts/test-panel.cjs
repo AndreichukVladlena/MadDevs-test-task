@@ -48,6 +48,13 @@ async function exercise(browser) {
   async function balance(amount) {
     await store.locator('.balance').filter({hasText:amount+',00 USD'}).waitFor();
   }
+  async function createOrder(title, price) {
+    await click(store,'+ Создать заказ');
+    await store.getByLabel('Название заказа').fill(title);
+    await store.getByLabel('Стоимость в USD').fill(price);
+    await click(store,'Создать');
+    await store.getByRole('dialog').waitFor({state:'hidden'});
+  }
   await topup('50');
   // The disposable Compose project uses random host ports. Follow a pending
   // payment in the buyer's own tab, keeping the operator login independent.
@@ -83,15 +90,37 @@ async function exercise(browser) {
   await click(panel,'Подтвердить');
   await panel.locator('[data-status="succeeded"]').nth(1).waitFor();
   await balance('50');
+  await demo.fill('#race-token',buyer);
+  await click(demo,'Проверить заказы');
+  await demo.locator('#orders').waitFor();
+  await demo.reload();
+  await demo.locator('#run').waitFor();
+  await see(demo,/Баланс 50,00 USD/);
+  const choices = demo.locator('#order-list input[type=checkbox]');
+  const selectedOrders = () => demo.locator('#order-list label:has(input:checked) small').allTextContents();
+  const selected = await selectedOrders();
+  assert.equal(selected.length,2);
+  await createOrder('Книга','7.50');
+  assert.equal(await choices.count(),2);
   for (const width of [320,375,768,1440]) {
     for (const p of [panel,demo]) {
       await p.setViewportSize({width,height:860});
       assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow '+width);
     }
   }
+  const buyerReads = [];
+  const trackBuyerRead = r => {
+    if (r.method()==='GET' && new URL(r.url()).pathname==='/api/me') buyerReads.push(r);
+  };
+  demo.on('request',trackBuyerRead);
   await click(demo,'Запустить сверку');
   await see(demo,/Восстановлено 1/);
   await see(demo,'Завершена');
+  await see(demo,/Баланс 100,00 USD/);
+  await demo.getByLabel(/Книга/).waitFor();
+  assert.equal(await choices.count(),3);
+  assert.deepEqual(await selectedOrders(),selected);
+  assert.equal(buyerReads.length,1);
   console.log('OK пропуск и восстановление');
   await balance('100');
   await click(panel.locator('.event').filter({hasText:'Подтверждён'}),'Отправить сейчас');
@@ -99,6 +128,10 @@ async function exercise(browser) {
   await click(demo,'Запустить сверку');
   await demo.locator('#runs > :first-child').getByText(/Восстановлено 0/).waitFor();
   await demo.locator('#runs > :first-child').getByText('Завершена').waitFor();
+  await click(demo.locator('#ops'),'Обновить');
+  await demo.waitForFunction(()=>!document.getElementById('refresh').disabled);
+  assert.equal(buyerReads.length,1);
+  demo.off('request',trackBuyerRead);
   await click(panel.locator('.event').filter({hasText:'Авторизован'}),'Отправить сейчас');
   await panel.locator('.event').filter({hasText:'Авторизован'}).getByText(/HTTP 2/).waitFor();
   await click(panel,'Сбои');
@@ -107,12 +140,6 @@ async function exercise(browser) {
   await see(panel,/Профиль сохранён/);
   await click(panel,'Сбросить');
   await see(panel,/Сбои отключены/);
-  await demo.fill('#race-token',buyer);
-  await click(demo,'Проверить заказы');
-  await demo.locator('#orders').waitFor();
-  await demo.reload();
-  await demo.locator('#run').waitFor();
-  await demo.locator('#orders').waitFor();
   await click(demo,'Оплатить одновременно');
   await see(demo,/HTTP 409/);
   await see(demo,/HTTP 200/);
@@ -123,29 +150,20 @@ async function exercise(browser) {
   const pay = demo.locator('#pay');
   assert(await pay.isDisabled());
   await store.setViewportSize({width:320,height:820});
-  async function createOrder(title, price) {
-    await click(store,'+ Создать заказ');
-    await store.getByLabel('Название заказа').fill(title);
-    await store.getByLabel('Стоимость в USD').fill(price);
-    await click(store,'Создать');
-    await store.getByRole('dialog').waitFor({state:'hidden'});
-  }
   await createOrder('Наушники','12,50');
   await createOrder('Наушники','12.50');
-  await createOrder('Книга','7.50');
   await click(demo,'Обновить заказы');
-  const choices = demo.locator('#order-list input[type=checkbox]');
   await choices.nth(3).waitFor();
   assert.equal(await choices.count(),4);
   for (const box of await choices.all()) if (await box.isChecked()) await box.uncheck();
+  await demo.getByLabel(/Книга/).check();
   await choices.nth(0).check();
-  await choices.nth(1).check();
   assert(await pay.isDisabled()); // ровно на оба
-  await choices.nth(0).uncheck();
+  await demo.getByLabel(/Книга/).uncheck();
   await choices.nth(3).check();
   assert(await pay.isDisabled()); // на старый заказ денег нет
   await choices.nth(3).uncheck();
-  await choices.nth(2).check();
+  await choices.nth(1).check();
   await see(demo,/25,00 USD/);
   await see(demo,/12,50 USD.*7,50 USD/);
   await demo.setViewportSize({width:320,height:820});
@@ -160,6 +178,7 @@ async function exercise(browser) {
   console.log('OK новая пара, сумма и остаток без сброса');
   await createOrder('Конверт','0,01');
   await click(demo,'Обновить заказы');
+  await demo.locator('#order-list input:checked').uncheck();
   await demo.getByLabel(/Конверт/).check();
   await demo.getByLabel(/Книга/).check();
   await see(demo,/7,50 USD.*0,00 USD/);
