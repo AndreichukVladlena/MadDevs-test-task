@@ -57,31 +57,74 @@ export async function sessionFetch(path, options) {
   return response;
 }
 
-// Preserve localhost vs 127.0.0.1 so each origin retains its own tab session.
-const remote = document.body.dataset.peerPort;
-const valid = port => /^\d{1,5}$/.test(port) && +port > 0 && +port < 65536 && +port !== +location.port;
+// Each origin keeps its own tab session. Only the public source port travels with a link.
+const ownPort = location.port || (location.protocol === 'https:' ? '443' : '80');
+function validPort(value) {
+  return /^\d{1,5}$/.test(value) && +value > 0 && +value <= 65535 && +value !== +ownPort
+    ? String(+value) : null;
+}
+
+const fixedPort = validPort(document.body.dataset.peerPort);
+const portParam = 'peer-port';
+const remembered = new Map();
+const portKey = service => 'demo.port.' + service;
+function knownPort(service) {
+  return fixedPort || remembered.get(service) || validPort(read(portKey(service)));
+}
+
+function peerURL(path, port) {
+  const target = new URL(path, location.origin);
+  target.port = port;
+  return target;
+}
+
+function rememberPort(service, port) {
+  remembered.set(service, port);
+  write(portKey(service), port);
+  for (const link of document.querySelectorAll('a[data-peer-path]')) {
+    link.href = peerURL(link.dataset.peerPath, port);
+  }
+}
+
+function receivePort(service) {
+  const address = new URL(location.href);
+  if (!address.searchParams.has(portParam)) return;
+  const port = validPort(address.searchParams.get(portParam));
+  address.searchParams.delete(portParam);
+  history.replaceState(history.state, '', address);
+  if (!fixedPort && port) rememberPort(service, port);
+}
+
+const portCommand = service => 'docker compose port ' + service + ' 8080';
+function enterPort(service) {
+  const value = prompt('Введите порт из вывода ' + portCommand(service) + ' (цифры после двоеточия).',
+    knownPort(service) || '');
+  if (value === null) return null;
+  const port = validPort(value.trim());
+  if (!port) alert('Укажите другой порт от 1 до 65535.');
+  return port;
+}
+
 function peerLink(label, path, service) {
   const a = document.createElement('a');
   a.textContent = label;
-  const storage = 'demo.port.' + service;
-  const url = port => {
-    const target = new URL(path, location.origin);
-    target.port = port;
-    return target.href;
-  };
-  if (valid(remote)) a.href = url(remote);
-  else {
-    // A dynamically assigned Docker port isn't known inside the containers.
-    a.href = '#';
-    a.addEventListener('click', event => {
-      event.preventDefault();
-      const port = prompt('Введите порт из вывода docker compose port ' + service + ' 8080 (цифры после двоеточия).', read(storage) || '');
-      if (port == null) return;
-      if (!valid(port.trim())) return alert('Укажите другой порт от 1 до 65535.');
-      write(storage, port.trim());
-      location.assign(url(port.trim()));
-    });
-  }
+  const port = knownPort(service);
+  a.href = port ? peerURL(path, port) : '#';
+  if (fixedPort) return a;
+
+  a.dataset.peerPath = path;
+  a.addEventListener('click', event => {
+    const known = knownPort(service);
+    if (known && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event.preventDefault();
+    const port = known || enterPort(service);
+    if (!port) return;
+    rememberPort(service, port);
+    const target = peerURL(path, port);
+    target.searchParams.set(portParam, ownPort);
+    history.replaceState({...history.state, peerPortAttempt:port}, '');
+    location.assign(target);
+  });
   return a;
 }
 
@@ -94,8 +137,10 @@ export function navigation(page) {
   const nav = document.createElement('nav');
   nav.className = 'sections';
   nav.setAttribute('aria-label','Разделы');
+  const service = page === 'operator' ? 'shop' : 'mock';
+  receivePort(service);
   const link = (label, path) => {
-    if (page === 'operator') return peerLink(label, path, 'shop');
+    if (page === 'operator') return peerLink(label, path, service);
     const a = document.createElement('a');
     a.textContent = label;
     a.href = path;
@@ -104,6 +149,31 @@ export function navigation(page) {
   if (page !== 'shop') nav.append(link('Магазин','/'));
   if (page !== 'operator') nav.append(operatorLink());
   if (page !== 'demo') nav.append(link('Панель тестирования','/demo'));
+  if (!fixedPort) {
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'peer-port-edit';
+    edit.textContent = 'Изменить порт';
+    edit.title = service === 'mock' ? 'Изменить порт панели оператора' : 'Изменить порт магазина';
+    const note = document.createElement('small');
+    note.className = 'peer-port-note';
+    note.setAttribute('role', 'status');
+    const attempted = validPort(history.state?.peerPortAttempt);
+    if (attempted) {
+      note.textContent = 'Если раздел не открылся на порту ' + attempted + ', проверьте ' +
+        portCommand(service) + ' и нажмите «Изменить порт».';
+    }
+    edit.addEventListener('click', () => {
+      const port = enterPort(service);
+      if (!port) return;
+      rememberPort(service, port);
+      const state = {...history.state};
+      delete state.peerPortAttempt;
+      history.replaceState(state, '');
+      note.textContent = 'Порт ' + port + ' сохранён. Откройте нужный раздел.';
+    });
+    nav.append(edit, note);
+  }
   return nav;
 }
 
