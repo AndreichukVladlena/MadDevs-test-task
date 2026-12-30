@@ -5,7 +5,7 @@ import { navigation, saved, logout } from './session.mjs';
 document.querySelector('.sections').replaceWith(navigation('demo'));
 let ops = saved('ops'), buyer = saved('buyer'), timer;
 let loadingRuns = false, leaving = false;
-const watchedRuns = new Set();
+let trackingRun = false, completedRecoveries = 0;
 $('logout').onclick = async () => {
   leaving = true;
   $('logout').disabled = true;
@@ -46,7 +46,7 @@ async function loadRuns(trigger = false, retry = true) {
     if (trigger) {
       const result = await api(ops,'/ops/reconciliations',{});
       if (leaving) return;
-      watchedRuns.add(result.run_id);
+      trackingRun = true;
       note(result.joined?'Уже идёт сверка.':'Сверка запущена.');
     }
     const {runs} = await api(ops,'/ops/reconciliations');
@@ -54,15 +54,14 @@ async function loadRuns(trigger = false, retry = true) {
     $('ops-login').hidden = true;
     $('ops').hidden = false;
     showLogins();
-    const running = runs.some(run=>run.status==='running');
+    trackingRun = runs.some(run=>run.status==='running');
     $('runs').replaceChildren(...(runs.length ? runs.slice(0,10).map(report) : [node('p','Запусков пока нет.')]));
-    note(running?'Проверяем платежи…':'Обновлено в '+new Date().toLocaleTimeString('ru-RU'));
-    if (running) timer = setTimeout(()=>loadRuns(),900);
-    let restored = false;
-    for (const run of runs) {
-      if (run.status === 'running') watchedRuns.add(run.run_id);
-      else if (watchedRuns.delete(run.run_id) && run.recovered > 0) restored = true;
-    }
+    note(trackingRun?'Проверяем платежи…':'Обновлено в '+new Date().toLocaleTimeString('ru-RU'));
+    if (trackingRun) timer = setTimeout(()=>loadRuns(),900);
+    // The API returns all runs. A run in another tab can finish between reads.
+    const total = runs.reduce((n, run) => run.status === 'running' ? n : n + run.recovered, 0);
+    const restored = total > completedRecoveries;
+    completedRecoveries = total;
     if (restored && buyer) {
       buyerRefreshPending = true;
       if (!buyerBusy) inspect();
@@ -75,7 +74,7 @@ async function loadRuns(trigger = false, retry = true) {
       $('ops').hidden = true;
       $('runs').replaceChildren();
       showLogins();
-    } else if (retry && watchedRuns.size) {
+    } else if (retry && trackingRun) {
       timer = setTimeout(()=>loadRuns(false,false),900);
     }
     note(e.message,true);

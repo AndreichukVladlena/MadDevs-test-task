@@ -69,7 +69,7 @@ async function exercise(browser) {
   await click(store,'Войти');
   await store.locator('#tid').filter({hasText:id}).waitFor();
   assert.equal(await store.locator('#rows .payment').count(),1);
-  store.once('dialog', d=>d.accept(new URL(shop).port));
+  store.on('dialog', d=>{ errors.push('unexpected port dialog'); return d.dismiss(); });
   await store.getByRole('link',{name:'Магазин'}).click();
   await pending.waitFor();
   await click(panel,'Подтвердить');
@@ -108,6 +108,12 @@ async function exercise(browser) {
       assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow '+width);
     }
   }
+  // A second tab only sees the completed run when the user refreshes reports.
+  await store.getByRole('link',{name:'Панель тестирования'}).click();
+  await see(store,/Баланс 50,00 USD/);
+  await store.fill('#ops-token',ops);
+  await click(store,'Войти');
+  await store.locator('#run').waitFor();
   const buyerReads = [];
   const trackBuyerRead = r => {
     if (r.method()==='GET' && new URL(r.url()).pathname==='/api/me') buyerReads.push(r);
@@ -121,7 +127,12 @@ async function exercise(browser) {
   assert.equal(await choices.count(),3);
   assert.deepEqual(await selectedOrders(),selected);
   assert.equal(buyerReads.length,1);
-  console.log('OK пропуск и восстановление');
+  await click(store.locator('#ops'),'Обновить');
+  await see(store,/Восстановлено 1/);
+  await see(store,/Баланс 100,00 USD/);
+  await store.getByLabel(/Книга/).waitFor();
+  await store.getByRole('link',{name:'Магазин'}).click();
+  console.log('OK восстановление в текущей вкладке и обновление отчёта в соседней');
   await balance('100');
   await click(panel.locator('.event').filter({hasText:'Подтверждён'}),'Отправить сейчас');
   await see(panel,/HTTP 2/);
